@@ -1,0 +1,68 @@
+<view class="page tab-page">
+  <view class="row between">
+    <view class="today-date">{{date}} · {{weekday}}</view>
+    <view class="row gap" bindtap="shopping">
+      <image class="icon-small" src="/assets/bag.png" />
+      <text class="small">买菜清单<text wx:if="{{shopping}}"> · {{shopping}}</text>
+      </text>
+    </view>
+  </view>
+  <view class="hero">
+    <view class="hero-copy">
+      <view class="hero-title">吃饭，
+        <view />开始有谱了。
+      </view>
+      <view class="hero-sub">{{meal.greeting}}</view>
+    </view>
+    <image class="hero-art" mode="aspectFit" src="/assets/kitchen.png" />
+  </view>
+  <view class="fridge-card" bindtap="fridge">
+    <view class="row between">
+      <view class="row gap">
+        <image class="fridge-icon" src="/assets/fridge.png" />
+        <view>
+          <view class="section-title">我的冰箱</view>
+          <view class="muted">{{entryReady ? count+' 种食材，等着变成一顿好饭' : '留住新鲜，安排好每一餐'}}</view>
+        </view>
+      </view>
+      <text class="link">打开 →</text>
+    </view>
+    <view wx:if="{{entryReady}}" class="fridge-bottom">
+      <view class="row gap">
+        <view class="tiny-dot {{expiring ? 'warning-dot' : ''}}" />
+        <text>{{expiring ? expiring+' 种食材已存超过一周' : '食材状态不错，慢慢安排'}}</text>
+      </view>
+    </view>
+  </view>
+  <view class="section">
+    <view class="row between">
+      <view>
+        <view class="section-title">{{meal.title}}</view>
+      </view>
+      <view class="link" bindtap="menus">搭配菜单，提前买菜 →</view>
+    </view>
+    <view wx:if="{{entryReady}}" class="recipe-grid">
+      <view class="recipe-card" wx:for="{{recipes}}" wx:key="id" data-id="{{item.id}}" bindtap="detail">
+        <view class="art-wrap">
+          <image src="{{item.coverSrc}}" mode="{{item.hasCover?'aspectFill':'aspectFit'}}" />
+          <text class="ready {{item.missing ? 'missing' : ''}}">{{item.missing ? '还差 '+item.missing+' 种' : '冰箱里都有'}}</text>
+        </view>
+        <view class="card-title">{{item.title}}<text wx:if="{{item.example}}" class="tag">示例</text></view>
+        <view class="meta">{{item.minutes}} 分钟 · {{item.calories}} 千卡</view>
+      </view>
+    </view>
+    <button class="more-recipes" bindtap="recipes">
+      <view class="more-recipes-arrow">
+        <view class="arrow arrow-top"></view>
+        <view class="arrow arrow-bottom"></view>
+      </view>
+    </button>
+  </view>
+  <view wx:if="{{last}}" class="note row between">
+    <text>最近做了：{{last.title}}</text>
+    <text class="link" bindtap="undo">撤销这次</text>
+  </view>
+</view>
+
+
+<profile-gate id="profileGate" />

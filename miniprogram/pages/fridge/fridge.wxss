@@ -1,0 +1,189 @@
+.fridge-page {
+  padding-left: 26rpx;
+  padding-right: 26rpx;
+  padding-bottom: 350rpx;
+}
+.fridge-page > .row,
+.fridge-page > .search,
+.fridge-page > .filters,
+.fridge-page > .warning {
+  margin-left: 10rpx;
+  margin-right: 10rpx;
+}
+.fridge-page .filters {
+  width: calc(100% - 20rpx);
+}
+.fridge-scene {
+  position: relative;
+  margin-top: 26rpx;
+  min-height: 740rpx;
+}
+.fridge-background {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.fridge-interior {
+  position: relative;
+  padding: 58rpx 82rpx 68rpx 88rpx;
+}
+.compartment {
+  padding: 0 0 24rpx;
+  min-height: 230rpx;
+  background: #fffdf9;
+}
+.frozen {
+  background: #fbf3e9;
+  min-height: 210rpx;
+  border-radius: 0 0 20rpx 20rpx;
+}
+.shelf-heading {
+  padding: 0 8rpx 18rpx;
+  border-bottom: 3rpx solid #e8a87c55;
+  margin-bottom: 20rpx;
+}
+.room-title {
+  font-size: 34rpx;
+  font-weight: 600;
+  letter-spacing: 3rpx;
+}
+.room-count {
+  font-size: 26rpx;
+  color: #9b8570;
+}
+.add-room {
+  font-size: 40rpx;
+  padding: 0 8rpx;
+  line-height: 1;
+}
+.food-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx 6rpx;
+}
+.food-tile {
+  position: relative;
+  flex: 0 0 calc(33.333% - 4rpx);
+  min-width: 0;
+  text-align: center;
+  padding: 6rpx 0 10rpx;
+  border-bottom: 3rpx solid #e8a87c55;
+}
+.food-picture {
+  width: 76rpx;
+  height: 76rpx;
+  margin: 0 auto 8rpx;
+}
+.food-name {
+  font-size: 28rpx;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.food-amount {
+  font-size: 26rpx;
+  color: #9b8570;
+}
+.stored-date {
+  font-size: 23rpx;
+  margin-top: 5rpx;
+  white-space: nowrap;
+  color: #9b8570;
+}
+.stored-date.warn {
+  color: #9b8570;
+}
+.food-warning {
+  position: absolute;
+  top: -15rpx;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 20rpx;
+  background: #fbf3e9;
+  color: #4a3628;
+  border-radius: 4rpx;
+  padding: 2rpx 7rpx;
+  white-space: nowrap;
+}
+.shelf-divider {
+  height: 33rpx;
+  margin: 0 -4rpx;
+  background: #fbf3e9;
+  border-top: 2rpx solid #e8a87c55;
+  border-bottom: 2rpx solid #e8a87c55;
+}
+.frozen .shelf-heading {
+  padding-top: 20rpx;
+}
+.room-empty {
+  text-align: center;
+  color: #9b8570;
+  font-size: 27rpx;
+  padding: 45rpx 0;
+}
+.catalog-pick {
+  font-size: 28rpx;
+  color: #4a3628;
+  background: #fbf3e9;
+  border-radius: 10rpx;
+  margin-top: 24rpx;
+  padding: 20rpx;
+}
+.nutrition-inline {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-top: 14rpx;
+  background: #fbf3e9;
+  border-radius: 10rpx;
+  padding: 14rpx;
+}
+.nutrition-inline image {
+  width: 70rpx;
+  height: 70rpx;
+}
+.nutrition-inline text {
+  font-size: 28rpx;
+}
+
+.compartment {
+  background: #fffdf9;
+}
+.frozen {
+  background: #fbf3e9;
+}
+.food-warning {
+  background: #f2c879;
+  color: #4a3628;
+}
+.stored-date.warn {
+  color: #c96f3b;
+}
+.shelf-divider {
+  background: #e8a87c;
+}
+
+.fridge-sheet {
+  padding: 0;
+  max-height: 88vh;
+  overflow: hidden;
+}
+.fridge-form-scroll {
+  height: 60vh;
+  box-sizing: border-box;
+  padding: 28rpx 32rpx 16rpx;
+}
+.fridge-form-actions {
+  padding: 20rpx 32rpx calc(24rpx + env(safe-area-inset-bottom));
+  background: #fffdf9;
+  border-top: 1rpx solid #e8a87c55;
+}
+.fridge-form-actions .link {
+  width: 100%;
+  min-height: 80rpx;
+  text-align: center;
+}

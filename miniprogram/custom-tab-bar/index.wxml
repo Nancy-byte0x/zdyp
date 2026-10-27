@@ -1,0 +1,13 @@
+<view wx:if="{{!hidden}}" class="tabbar">
+  <view
+    wx:for="{{tabs}}"
+    wx:key="page"
+    class="tab {{selected===index?'selected':''}}"
+    data-index="{{index}}"
+    bindtap="switch"
+  >
+    <image src="/assets/{{item.icon}}{{selected===index?'-selected':''}}.png" />
+    <text>{{item.text}}</text>
+    <view class="dot" wx:if="{{selected===index}}" />
+  </view>
+</view>

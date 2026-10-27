@@ -1,0 +1,280 @@
+.raw {
+  margin: 20rpx 0 26rpx;
+  min-height: 180rpx;
+  height: 230rpx;
+  font-size: 29rpx;
+}
+.field textarea {
+  min-height: 160rpx;
+  padding: 24rpx;
+}
+
+.cover-editor {
+  margin-top: 32rpx;
+  border: 1rpx dashed #e8a87c55;
+  border-radius: 16rpx;
+  overflow: hidden;
+  background: #fbf3e9;
+}
+.cover-preview {
+  width: 100%;
+  height: 350rpx;
+}
+.cover-placeholder {
+  height: 270rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 20rpx;
+  color: #9b8570;
+  font-size: 30rpx;
+}
+.cover-placeholder image {
+  width: 76rpx;
+  height: 76rpx;
+}
+.cover-actions {
+  display: flex;
+  gap: 16rpx;
+  padding: 20rpx;
+  background: #fffdf9;
+}
+.cover-actions button {
+  flex: 1;
+  font-size: 28rpx;
+  color: #4a3628;
+  padding: 6rpx;
+}
+.record-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16rpx;
+  padding: 8rpx 0 30rpx;
+  font-size: 28rpx;
+  color: #9b8570;
+}
+.is-recording {
+  animation: record-pulse 1s ease-in-out infinite;
+}
+.ingredient-edit {
+  padding: 24rpx 0;
+  border-bottom: 1rpx solid #e8a87c55;
+}
+.ingredient-extra {
+  margin-top: 18rpx;
+  font-size: 26rpx;
+}
+.food-match {
+  font-size: 24rpx;
+  color: #9b8570;
+  padding: 12rpx 8rpx;
+  background: #fbf3e9;
+  border-radius: 6rpx;
+}
+.weight-input {
+  font-size: 24rpx;
+  flex: 1;
+  min-width: 0;
+  background: white;
+  padding: 8rpx 12rpx;
+  border-radius: 6rpx;
+}
+.nutrition-box {
+  margin-top: 20rpx;
+}
+@keyframes record-pulse {
+  50% {
+    box-shadow: 0 0 0 12rpx #c96f3b22;
+  }
+}
+
+.voice-wave {
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
+  height: 48rpx;
+}
+.voice-wave view {
+  width: 6rpx;
+  height: 18rpx;
+  background: #fffdf9;
+  border-radius: 6rpx;
+  animation: voice-wave 800ms ease-in-out infinite alternate;
+}
+.voice-wave view:nth-child(2) {
+  animation-delay: -200ms;
+}
+.voice-wave view:nth-child(3) {
+  animation-delay: -400ms;
+}
+.voice-wave view:nth-child(4) {
+  animation-delay: -600ms;
+}
+.voice-wave view:nth-child(5) {
+  animation-delay: -300ms;
+}
+@keyframes voice-wave {
+  to {
+    height: 46rpx;
+  }
+}
+.voice-spinner {
+  width: 42rpx;
+  height: 42rpx;
+  border: 4rpx solid #fffdf966;
+  border-top-color: #fffdf9;
+  border-radius: 50%;
+  animation: voice-spin 800ms linear infinite;
+}
+@keyframes voice-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.record-button[disabled] {
+  background: #c96f3b;
+  opacity: 0.8;
+}
+.record-label {
+  color: #c96f3b;
+}
+
+.step-editor {
+  padding: 24rpx 0;
+  border-bottom: 1rpx solid #e8a87c55;
+}
+.step-photo {
+  width: 100%;
+  border-radius: 12rpx;
+  margin-top: 18rpx;
+}
+
+.step-editor {
+  border: 0;
+  border-left: 2rpx solid #e8a87c;
+  border-radius: 0;
+  margin: 0 0 0 22rpx;
+  padding: 0 0 28rpx 28rpx;
+}
+.step-heading {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  min-height: 58rpx;
+}
+.step-heading .grow {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.step-index {
+  width: 46rpx;
+  height: 46rpx;
+  line-height: 46rpx;
+  text-align: center;
+  border-radius: 50%;
+  background: #c96f3b;
+  color: #fffdf9;
+  margin-left: -52rpx;
+  flex-shrink: 0;
+}
+.step-content {
+  padding: 16rpx 0 0;
+}
+.step-photo {
+  width: 160rpx;
+  height: 160rpx;
+  border-radius: 14rpx;
+  margin: 16rpx 0 8rpx;
+}
+.step-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+  margin: 18rpx 0;
+}
+
+.tag-button {
+  display: inline-block;
+  margin: 8rpx;
+  font-size: 26rpx;
+}
+button.record-button {
+  width: 200rpx !important;
+  min-width: 200rpx;
+  max-width: 200rpx;
+  height: 112rpx !important;
+  min-height: 112rpx;
+  padding: 0 !important;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+.step-tools button.link,
+button.tag-button {
+  width: auto !important;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  padding: 8rpx 12rpx;
+  line-height: 1.5;
+}
+.step-tools button.link {
+  font-size: 26rpx;
+}
+.step-content textarea {
+  min-height: 110rpx;
+  height: 130rpx;
+  padding: 16rpx;
+}
+.step-content button.btn {
+  width: 100% !important;
+}
+
+/* Three separate recipe-entry cards; fridge batch entry stays unchanged. */
+.recipe-input-card {
+  margin-top: 32rpx;
+  padding: 24rpx;
+  background: #fffdf9;
+  border: 2rpx solid #e8a87c;
+  border-radius: 20rpx;
+  box-shadow: 0 5rpx 14rpx #4a36280a;
+}
+.input-card-heading {
+  gap: 16rpx;
+  padding-bottom: 16rpx;
+  margin-bottom: 16rpx;
+  border-bottom: 1rpx solid #e8a87c66;
+}
+.input-card-heading .section-title {
+  font-size: 32rpx;
+  white-space: nowrap;
+  margin: 0;
+  padding-left: 14rpx;
+  border-left: 6rpx solid #c96f3b;
+  line-height: 1.3;
+}
+.input-card-heading .muted { font-size: 24rpx; text-align: right; }
+.input-card-heading button.link {
+  width: auto !important;
+  min-width: 0;
+  margin: 0 0 0 auto;
+  flex-shrink: 0;
+  font-size: 25rpx;
+  padding: 6rpx 0;
+}
+.recipe-input-card .ingredient-edit { padding: 18rpx 0; }
+.recipe-input-card .ingredient-edit > .row { gap: 12rpx; }
+.recipe-input-card .qty { flex: 0 0 92rpx; width: 92rpx; }
+.recipe-input-card .unit-input { flex: 0 0 76rpx; width: 76rpx; }
+.recipe-input-card .ingredient-extra { flex-wrap: wrap; }
+.recipe-input-card > button.link { margin-top: 12rpx; }
+.input-card-note { margin-bottom: 24rpx; }
+.steps-input-card .step-content textarea { background: #fbf3e9; }
+
+/* Stable text areas avoid layout shifts during native text selection. */
+.step-content textarea { height: 220rpx; min-height: 220rpx; box-sizing: border-box; }
+.tag-list { display: flex; flex-wrap: wrap; gap: 12rpx; margin-top: 16rpx; }
+.tag-list .tag-button { margin: 0; }
+.tag-list .active { background: #c96f3b; color: #fffdf9; }

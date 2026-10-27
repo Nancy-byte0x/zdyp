@@ -1,0 +1,124 @@
+.recipe-hero {
+  background: #fbf3e9;
+  border-radius: 16rpx;
+  height: 330rpx;
+  position: relative;
+}
+.recipe-hero image {
+  width: 100%;
+  height: 290rpx;
+}
+.hero-label {
+  position: absolute;
+  bottom: 18rpx;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 26rpx;
+  letter-spacing: 4rpx;
+  color: #9b8570;
+}
+.recipe-metrics {
+  display: flex;
+  border-top: 1rpx solid #e8a87c55;
+  border-bottom: 1rpx solid #e8a87c55;
+  padding: 28rpx 0;
+  margin: 30rpx 0 18rpx;
+}
+.recipe-metrics > view {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  font-size: 26rpx;
+  color: #9b8570;
+  border-right: 1rpx solid #e8a87c55;
+}
+.recipe-metrics > view:last-child {
+  border: 0;
+}
+.metric-value {
+  font-family: Georgia, serif;
+  font-size: 47rpx;
+  color: #4a3628;
+  line-height: 1.5;
+}
+.difficulty {
+  font-family: inherit;
+  font-size: 36rpx;
+  line-height: 1.95;
+}
+.servings-row {
+  gap: 24rpx;
+  padding: 8rpx 0 18rpx;
+  flex-wrap: nowrap;
+}
+.servings-row .servings-label { flex-shrink: 0; white-space: nowrap; }
+.counter {
+  flex: 0 0 auto;
+  gap: 12rpx;
+  padding: 6rpx;
+  border: 1rpx solid #e8a87c55;
+  border-radius: 12rpx;
+}
+.counter button {
+  width: 64rpx !important;
+  min-width: 64rpx;
+  height: 64rpx;
+  margin: 0;
+  padding: 0;
+  line-height: 64rpx;
+  flex: 0 0 64rpx;
+  font-size: 32rpx;
+  color: #c96f3b;
+}
+.servings-value {
+  min-width: 88rpx;
+  text-align: center;
+  white-space: nowrap;
+  font-size: 28rpx;
+  line-height: 1.4;
+  flex-shrink: 0;
+}
+
+.recipe-hero image {
+  height: 330rpx;
+  border-radius: 16rpx;
+}
+.recipe-hero {
+  animation: paper-in 0.45s ease-out;
+}
+@keyframes paper-in {
+  from {
+    opacity: 0.3;
+    transform: translateX(25rpx) rotate(1deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.step-photo {
+  width: 100%;
+  border-radius: 12rpx;
+  margin-top: 18rpx;
+}
+
+.step-photo {
+  width: 180rpx;
+  height: 180rpx;
+  object-fit: cover;
+}
+
+.detail-heading { display: flex; align-items: center; gap: 16rpx; flex: 1; min-width: 0; margin-right: 16rpx; }
+.detail-heading .title { min-width: 0; overflow-wrap: break-word; }
+.collect-action { flex-shrink: 0; white-space: nowrap; color: #c96f3b; padding: 16rpx 4rpx; font-size: 28rpx; }
+.collect-action.is-collected { font-weight: 700; }
+.detail-author { display: flex; align-items: center; gap: 8rpx; margin-left: auto; max-width: 42%; flex-shrink: 0; }
+.detail-author .author-avatar { width: 40rpx; height: 40rpx; }
+.detail-author text { font-size: 25rpx; color: #9b8570; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.servings-label { font-size: 28rpx; color: #4a3628; }
+.image-retry { margin-top: 12rpx; color: #c96f3b; }
+
+.seasoning-summary { margin-top: 24rpx; padding-top: 16rpx; border-top: 1rpx dashed #e8a87c55; }

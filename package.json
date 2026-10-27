@@ -1,0 +1,11 @@
+{
+  "name": "zhongdeng-youpu",
+  "version": "0.2.0",
+  "private": true,
+  "description": "中登有谱 · 微信原生个人食谱小程序",
+  "scripts": {
+    "test": "node tests/domain.test.js && node tests/pages.test.js && node tests/v2.test.js && node tests/sync.test.js && node tests/voice.test.js && node tests/identity.test.js && node tests/auth.test.js && node tests/entry.test.js && node tests/center.test.js && node tests/examples.test.js && node tests/eating-days.test.js && node tests/steps.test.js && node tests/moderation.test.js && node tests/experience.test.js && node tests/ingredients-updates.test.js && node tests/public-safety.test.js && node tests/profile-gate.test.js",
+    "check": "node scripts/check.js",
+    "test:production": "node tests/environment.test.js && node tests/production-login.test.js && node tests/production-database.test.js && node tests/production-auth.test.js && node tests/production-files.test.js && node tests/production-client.test.js"
+  }
+}

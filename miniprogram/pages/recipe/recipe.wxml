@@ -1,0 +1,96 @@
+<view wx:if="{{recipe}}" class="page">
+  <view wx:if="{{recipe.example}}" class="warning">示例食谱 · 编辑保存后成为你的食谱。示例食材不计入真实库存。</view>
+  <view wx:if="{{recipe.reviewStatus==='pending'}}" class="warning">内容待审核，审核通过后可分享到广场。</view>
+  <view class="recipe-hero">
+    <image src="{{recipe.coverSrc}}" mode="{{recipe.hasCover?'aspectFill':'aspectFit'}}" data-file="{{recipe.coverFile}}" binderror="imageError" />
+  </view>
+  <view class="row between section">
+    <view class="detail-heading">
+      <view class="title">{{recipe.title}}</view>
+      <view wx:if="{{!recipe.mine && !recipe.isOwner}}" class="collect-action {{collected?'is-collected':''}}" bindtap="collect" role="button" aria-label="收藏这道食谱">{{collected?'★ 已收藏':'☆ 收藏'}}</view>
+      <view wx:if="{{otherAuthor}}" class="detail-author"><image class="author-avatar" src="{{displayAuthor.avatar}}" mode="aspectFill" /><text>{{recipe.originAuthor?(recipe.adapted?'我的改编 · 原作：':'原作：'):''}}{{displayAuthor.nickname}}</text></view>
+    </view>
+    <view wx:if="{{recipe.mine}}" class="link" bindtap="edit">编辑</view>
+  </view>
+  <view wx:if="{{mediaFailed || imageLoadFailed}}" class="note image-retry" bindtap="retryImages">部分图片加载失败，点击重试</view>
+  <view wx:if="{{recipe.originAuthor}}" class="note">收藏及改编版本仅供自己使用，不可发布到广场。{{sourceStatus==='withdrawn'?'原作已下架，你的副本仍可使用。':sourceStatus==='restricted'?'原作暂不可公开访问。':''}}</view>
+  <button wx:if="{{(recipe.publicId && !recipe.originAuthor) || shareReady || (recipe.originAuthor && sourceStatus==='available')}}" class="link" open-type="share">{{recipe.originAuthor?'分享原作链接 ↗':'分享这道公开食谱 ↗'}}</button>
+  <view class="recipe-metrics">
+    <view>
+      <text class="metric-value">{{recipe.minutes}}</text>
+      <text>分钟</text>
+    </view>
+    <view>
+      <text class="metric-value">{{recipe.calories||'—'}}</text>
+      <text>千卡 / 份 · 仅供参考</text>
+    </view>
+    <view>
+      <text class="metric-value difficulty">{{recipe.difficulty}}</text>
+      <text>烹饪难度</text>
+    </view>
+  </view>
+  <view>
+    <text wx:for="{{recipe.tags}}" wx:key="*this" class="tag">{{item}}</text>
+    <text class="tag">{{recipe.ingredients.length}} 种食材</text>
+  </view>
+  <view class="section">
+    <view class="row between servings-row">
+      <view class="servings-label">份数</view>
+      <view class="row counter">
+        <button data-delta="-1" bindtap="servings" disabled="{{servings<=1}}" aria-label="减少份数">−</button>
+        <text class="servings-value">{{servings}} 份</text>
+        <button data-delta="1" bindtap="servings" disabled="{{servings>=20}}" aria-label="增加份数">＋</button>
+      </view>
+    </view>
+    <view class="list-row row between" wx:for="{{foodNeeds}}" wx:key="name">
+      <view>{{item.name}} <text class="muted">{{item.quantity}} {{item.unit}}</text>
+</view>
+      <text class="small {{item.enough?'muted':'warn'}}">{{!item.quantity?'按口味添加':item.enough?'冰箱里有':'还差 '+item.missing+' '+item.unit}}</text>
+    </view>
+    <view wx:if="{{seasoningNeeds.length}}" class="seasoning-summary">
+      <view class="servings-label">所需调料</view>
+      <view class="list-row row between" wx:for="{{seasoningNeeds}}" wx:key="name">
+        <view>{{item.name}} <text class="muted">{{item.quantity}} {{item.unit}}</text></view>
+        <text class="small {{item.enough?'muted':'warn'}}">{{!item.quantity?'按口味添加':item.enough?'冰箱里有':'还差 '+item.missing+' '+item.unit}}</text>
+      </view>
+    </view>
+    <view class="note" style="margin-top:14rpx">按 {{servings}} 份核对；不同计量单位需先在冰箱中统一。</view>
+  </view>
+  <view class="section">
+    <view class="section-title">不着急，一步一步来</view>
+    <view class="step" wx:for="{{recipe.stepViews}}" wx:key="index">
+      <text class="step-number">0{{index+1}}</text>
+      <view class="grow"><view>{{item.text}}</view><image wx:if="{{item.imageSrc}}" class="step-photo" src="{{item.imageSrc}}" mode="aspectFill" data-src="{{item.imageSrc}}" data-file="{{item.fileID}}" binderror="imageError" bindtap="previewImage"/></view>
+    </view>
+  </view>
+  <view wx:if="{{recipe.note}}" class="panel section note">{{recipe.note}}</view>
+  <button wx:if="{{!completed}}" class="btn section" bindtap="start">今天就做这道菜 →</button>
+  <view wx:else="" class="section">
+    <view class="warning">这一餐已记录，冰箱食材已更新。</view>
+    <button class="btn btn-outline section" bindtap="again">再做一餐</button>
+  </view>
+  <view class="row between section">
+    <button class="link" bindtap="menu">＋ 加入菜单</button>
+    <button class="link" wx:if="{{recipe.mine && !recipe.originAuthor}}" bindtap="publish" loading="{{publishing}}">分享到广场 ↗</button>
+  </view>
+  <button wx:if="{{recipe.mine}}" class="link danger" bindtap="remove">移出我的食谱</button>
+</view>
+<view wx:if="{{showCook}}" class="overlay" bindtap="close">
+  <view class="sheet" catchtap="stop">
+    <view class="row between">
+      <view class="heading">{{missing?'开火前，还差一点':'食材齐了，可以开火啦'}}</view>
+      <text class="close" bindtap="close">×</text>
+    </view>
+    <view class="subtitle">{{recipe.title}} · {{servings}} 份</view>
+    <view wx:for="{{needs}}" wx:key="name" class="list-row row between">
+      <text>{{item.name}}</text>
+      <text class="{{item.enough?'muted':'warn'}}">{{item.enough?'✓ 已备好':'需买 '+item.missing+' '+item.unit}}</text>
+    </view>
+    <view class="note section">{{missing?'食材不全也可确认完成，只扣除冰箱中现有的对应食材，不足部分不扣减。':'做好后点击下方“我做好了”，再次确认才会扣除食材。'}}优先使用较早存放的批次；超过一周请先检查食材状态。</view>
+    <button wx:if="{{missing}}" class="btn section" bindtap="buy">加入买菜清单 · {{missing}} 种</button>
+    <button class="btn section" bindtap="finish" loading="{{cooking}}" disabled="{{cooking||completed}}">我做好了，记录这一餐</button>
+    <button class="link" bindtap="close">{{missing?'先看看做法':'返回做法，慢慢做'}}</button>
+  </view>
+</view>
+
+<profile-gate id="profileGate" />

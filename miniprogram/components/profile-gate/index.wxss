@@ -1,0 +1,7 @@
+.profile-mask { position: fixed; inset: 0; background: #4a362855; z-index: 10000; display: flex; align-items: flex-end; }
+.profile-sheet { box-sizing: border-box; width: 100%; max-height: 90vh; overflow-y: auto; background: #fffdf9; border-radius: 36rpx 36rpx 0 0; padding: 36rpx 36rpx calc(36rpx + env(safe-area-inset-bottom)); text-align: center; }
+.profile-avatar { width: 128rpx; height: 128rpx; min-width: 128rpx; padding: 0; border-radius: 50%; overflow: hidden; margin: 28rpx auto 12rpx; }
+.profile-avatar image { width: 100%; height: 100%; display: block; }
+.profile-nickname { margin: 24rpx 0; padding: 24rpx; background: #fbf3e9; border-radius: 20rpx; text-align: left; }
+button.profile-avatar { display: block; width: 128rpx !important; min-width: 128rpx; max-width: 128rpx; height: 128rpx !important; min-height: 128rpx; padding: 0 !important; flex-shrink: 0; line-height: 0; border-radius: 64rpx; }
+.profile-avatar image { width: 128rpx; height: 128rpx; border-radius: 64rpx; }

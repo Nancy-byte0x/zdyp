@@ -1,0 +1,58 @@
+<view class="page">
+  <view class="row between">
+    <view>
+      <view class="title">把缺的，顺路带回家</view>
+    </view>
+    <image class="icon" src="/assets/bag.png" />
+  </view>
+  <view class="subtitle">{{items.length}} 种待买食材 · 买到后点圆圈，放入冰箱。</view>
+  <view class="section">
+    <view class="list-row row gap" wx:for="{{items}}" wx:key="id">
+      <view class="check" data-id="{{item.id}}" bindtap="purchase" />
+      <view class="grow recipe-title">{{item.name}}</view>
+      <text>{{item.quantity}} <text class="muted">{{item.unit}}</text>
+</text>
+      <text class="close" data-id="{{item.id}}" bindtap="remove">×</text>
+    </view>
+    <view class="empty" wx:if="{{!items.length}}">
+<image src="/assets/bag.png" mode="aspectFit"/>清单空了，生活备齐了。<view class="muted">从食谱开始制作，会自动找出缺少的食材。</view>
+</view>
+  </view>
+  <view class="panel section">
+    <view class="section-title">还有什么想买的？</view>
+    <view class="row gap field">
+      <input
+        class="inline-input grow"
+        placeholder="食材"
+        value="{{name}}"
+        data-field="name"
+        bindinput="field"
+        maxlength="20"
+        placeholder-style="color: #9B8570;"/>
+      <input
+        class="inline-input qty"
+        type="digit"
+        placeholder="数量"
+        value="{{quantity}}"
+        data-field="quantity"
+        bindinput="field"
+        placeholder-style="color: #9B8570;"/>
+      <input
+        class="inline-input unit-input"
+        placeholder="单位"
+        value="{{unit}}"
+        data-field="unit"
+        bindinput="field"
+        maxlength="6"
+        placeholder-style="color: #9B8570;"/>
+    </view>
+    <button class="link" bindtap="add">＋ 记到清单上</button>
+  </view>
+  <view class="stack section">
+    <button class="btn btn-outline" bindtap="copy" disabled="{{!items.length}}">复制清单</button>
+    <button class="btn" bindtap="fridge">回冰箱看看</button>
+  </view>
+  <view class="footnote">同种食材重复加入取较大数量，避免重复采购。<view/>多道菜一起做，请在「我的菜单」合并计算。</view>
+</view>
+
+<profile-gate id="profileGate" />

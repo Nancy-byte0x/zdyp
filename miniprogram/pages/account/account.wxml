@@ -1,0 +1,42 @@
+<view class="page tab-page personal-page">
+  <button wx:if="{{isAdmin}}" class="btn btn-outline section" bindtap="review">内容审核 →</button>
+  <view class="panel section personal-header row gap" wx:if="{{account.loggedIn}}">
+    <image class="personal-avatar" src="{{avatar}}" mode="aspectFill" />
+    <view class="grow">
+      <view class="section-title">{{account.profile.nickname || '我的厨房'}}</view>
+    </view>
+    <button class="link" bindtap="editProfile">编辑资料</button>
+  </view>
+  <view class="personal-stats section" wx:if="{{account.complete}}">
+    <view bindtap="recipes"><text class="stat-number">{{counts.recipes}}</text><text class="muted">我的食谱</text></view>
+    <view bindtap="fridge"><text class="stat-number">{{counts.inventory}}</text><text class="muted">冰箱食材</text></view>
+    <view><text class="stat-number">{{counts.cooked}}</text><text class="muted">认真做饭</text></view>
+  </view>
+  <view class="panel section" wx:if="{{editing || !account.loggedIn}}">
+    <view class="row gap">
+      <view class="login-dot {{account.loggedIn ? 'online' : ''}}" /><text>{{account.message}}</text>
+    </view>
+    <view wx:if="{{!account.loggedIn}}" class="section">
+      <view class="note">用当前微信身份登录，菜谱与冰箱只保存在你的厨房里。</view>
+      <button class="btn section" loading="{{busy}}" disabled="{{busy}}" bindtap="login">微信登录</button>
+    </view>
+    <form wx:else="" bindsubmit="save">
+      <button class="avatar-button" open-type="chooseAvatar" bindchooseavatar="chooseAvatar" disabled="{{saving}}">
+        <image src="{{avatar}}" mode="aspectFill" />
+      </button>
+      <view class="muted avatar-caption">点击选择头像</view>
+      <view class="field"><text class="label">厨房里的称呼</text><input name="nickname" type="nickname" maxlength="24" value="{{nickname}}" bindinput="nickname" bindblur="nickname" placeholder="填写昵称" placeholder-style="color:#9B8570" /></view>
+      <view class="note section">头像和昵称由你主动选择。发布食谱时，会随食谱一起展示。</view>
+      <button class="link" bindtap="cancelEdit" disabled="{{saving}}">取消修改</button>
+      <button class="btn section" form-type="submit" loading="{{saving}}" disabled="{{saving}}">保存厨房名片</button>
+    </form>
+  </view>
+  <view class="panel section" wx:if="{{account.complete}}">
+    <view class="personal-row" bindtap="recipes"><text>我的食谱</text><text class="muted">拿手菜与收藏 ›</text></view>
+    <view class="personal-row" bindtap="fridge"><text>我的冰箱</text><text class="muted">看看还剩什么 ›</text></view>
+    <view class="personal-row" bindtap="menus"><text>我的菜单</text><text class="muted">安排下一餐 ›</text></view>
+    <view class="personal-row" bindtap="shopping"><text>买菜清单</text><text class="muted">把缺的补齐 ›</text></view>
+  </view>
+  <button wx:if="{{account.loggedIn}}" class="btn btn-outline section" bindtap="logout" disabled="{{saving}}">退出登录</button>
+</view>
+<profile-gate id="profileGate" bindcomplete="refresh" />

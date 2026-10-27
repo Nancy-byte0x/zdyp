@@ -1,0 +1,68 @@
+.avatar-button {
+  width: 160rpx;
+  height: 160rpx;
+  margin: 36rpx auto 12rpx;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #fbf3e9;
+}
+.avatar-button image {
+  width: 100%;
+  height: 100%;
+}
+.avatar-caption {
+  text-align: center;
+}
+.login-dot {
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  background: #e8a87c;
+}
+.login-dot.online {
+  background: #8a9a7b;
+}
+
+.personal-avatar {
+  width: 120rpx;
+  height: 120rpx;
+  border-radius: 50%;
+  background: #fbf3e9;
+  flex-shrink: 0;
+}
+.personal-header {
+  flex-wrap: wrap;
+}
+.personal-stats {
+  display: flex;
+  justify-content: space-around;
+  text-align: center;
+}
+.personal-stats > view {
+  display: flex;
+  flex-direction: column;
+}
+.stat-number {
+  font-size: 48rpx;
+  font-weight: 600;
+  color: #c96f3b;
+}
+.personal-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 20rpx;
+  padding: 24rpx 0;
+  border-bottom: 1rpx solid #e8a87c55;
+}
+.personal-row:last-child {
+  border-bottom: 0;
+}
+
+button.avatar-button {
+  width: 160rpx !important;
+  height: 160rpx !important;
+  min-width: 160rpx;
+  padding: 0 !important;
+  line-height: 0;
+  flex-shrink: 0;
+}

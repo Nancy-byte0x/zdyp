@@ -1,0 +1,30 @@
+{
+  "envId": "zdyp-prod-d0gzusqfpcaf7777a",
+  "functionRoot": "functions",
+  "functions": [
+    {
+      "name": "zdyp_login",
+      "runtime": "Nodejs20.19",
+      "handler": "index.main",
+      "timeout": 60,
+      "memorySize": 128,
+      "installDependency": true
+    },
+    {
+      "name": "zdyp_kitchen",
+      "runtime": "Nodejs20.19",
+      "handler": "index.main",
+      "timeout": 60,
+      "memorySize": 256,
+      "installDependency": true
+    },
+    {
+      "name": "zdyp_community",
+      "runtime": "Nodejs20.19",
+      "handler": "index.main",
+      "timeout": 60,
+      "memorySize": 256,
+      "installDependency": true
+    }
+  ]
+}

@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>中登有谱 · 界面预览</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #fbf3e9;
+        font-family:
+          -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+        color: #4a3628;
+      }
+      .intro {
+        position: fixed;
+        left: calc(50% - 455px);
+        top: 120px;
+        width: 240px;
+      }
+      .intro h1 {
+        font-size: 40px;
+        letter-spacing: 3px;
+        font-weight: 500;
+        margin: 18px 0;
+      }
+      .intro p {
+        font-size: 14px;
+        line-height: 2;
+        color: #9b8570;
+      }
+      .intro .en {
+        font-size: 10px;
+        letter-spacing: 4px;
+        color: #9b8570;
+      }
+      .intro nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 28px;
+      }
+      .intro button {
+        border: 1px solid #e8a87c55;
+        background: transparent;
+        border-radius: 5px;
+        padding: 9px 15px;
+        cursor: pointer;
+      }
+      .phone {
+        width: 414px;
+        height: 896px;
+        margin: 36px auto 36px calc(50% - 104px);
+        border: 9px solid #fffdf9;
+        border-radius: 42px;
+        background: #fbf3e9;
+        box-shadow: 0 25px 65px #4a362816;
+        overflow: hidden;
+        position: relative;
+        transform: translateZ(0);
+      }
+      .system {
+        height: 43px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 24px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .native-nav {
+        height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 15px;
+        position: relative;
+      }
+      .capsule {
+        position: absolute;
+        right: 12px;
+        border: 1px solid #e8a87c55;
+        border-radius: 20px;
+        padding: 2px 11px;
+        font-size: 16px;
+        letter-spacing: 4px;
+      }
+      .back {
+        position: absolute;
+        left: 20px;
+        cursor: pointer;
+        font-size: 25px;
+      }
+      .screen {
+        height: calc(100% - 87px);
+        overflow: auto;
+        scrollbar-width: none;
+      }
+      .screen::-webkit-scrollbar {
+        display: none;
+      }
+      .screen img {
+        object-fit: contain;
+      }
+      .screen input,
+      .screen textarea {
+        font: inherit;
+        outline: none;
+        width: 100%;
+        border: 0;
+        color: inherit;
+        resize: vertical;
+      }
+      .screen button {
+        font: inherit;
+        border: 0;
+        cursor: pointer;
+      }
+      .screen .filters {
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .screen .tabbar {
+        position: absolute;
+        padding-bottom: 25px;
+      }
+      .screen .overlay {
+        position: absolute;
+      }
+      .screen .tab {
+        cursor: pointer;
+      }
+      .screen [data-tap] {
+        cursor: pointer;
+      }
+      .screen .qty {
+        width: 60px;
+        flex-shrink: 0;
+      }
+      .screen .unit-input {
+        width: 46px;
+        flex-shrink: 0;
+      }
+      .screen .inline-input.grow {
+        width: 0;
+      }
+      .screen select {
+        border: none;
+        font: inherit;
+        background: transparent;
+        width: 100%;
+        color: inherit;
+      }
+      .screen .btn-outline {
+        border: 1px solid #9b8570;
+      }
+      .toast {
+        position: absolute;
+        bottom: 140px;
+        left: 30px;
+        right: 30px;
+        padding: 14px;
+        background: #4a3628e8;
+        color: #fffdf9;
+        text-align: center;
+        border-radius: 8px;
+        font-size: 14px;
+        z-index: 1000;
+      }
+      .dialog-shade {
+        position: absolute;
+        inset: 0;
+        background: #4a362855;
+        z-index: 999;
+        display: flex;
+        align-items: center;
+        padding: 26px;
+      }
+      .dialog {
+        background: #fbf3e9;
+        padding: 24px;
+        border-radius: 15px;
+        width: 100%;
+        font-size: 14px;
+      }
+      .dialog strong {
+        font-size: 20px;
+      }
+      .dialog p {
+        color: #9b8570;
+        line-height: 1.8;
+      }
+      .dialog-actions {
+        display: flex;
+        gap: 12px;
+        margin-top: 24px;
+      }
+      .dialog button {
+        padding: 12px;
+        flex: 1;
+        border: 0;
+        background: #c96f3b;
+        color: #fffdf9;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+      .preview-note {
+        font-size: 12px;
+        color: #9b8570;
+      }
+      @media (max-width: 850px) {
+        .intro {
+          display: none;
+        }
+        .phone {
+          margin: 0 auto;
+          border: 0;
+          border-radius: 0;
+          max-width: 100%;
+          height: 100vh;
+        }
+        .screen {
+          height: calc(100% - 87px);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <aside class="intro">
+      <div class="en">三餐有着落，日子有谱</div>
+      <h1>中登有谱</h1>
+      <p>把日子，煮成喜欢的样子。<br />一款认真对待每一顿饭的小程序。</p>
+      <nav>
+        <button onclick="navigate('home')">今天</button
+        ><button onclick="navigate('fridge')">冰箱</button
+        ><button onclick="navigate('recipes')">食谱</button
+        ><button onclick="navigate('plaza')">广场</button>
+      </nav>
+      <p style="margin-top: 38px">
+        米白留白 · 草木绿 · 线条插画<br />少一点纠结，多一点家常。
+      </p>
+      <div class="preview-note">
+        交互预览 · 与原生小程序共用页面代码<br />浏览器使用独立演示数据；语音需真机配置
+      </div>
+    </aside>
+    <main class="phone">
+      <div class="system">
+        <span>9:41</span><span>▮▮▮ &nbsp;◔ &nbsp; ▰</span>
+      </div>
+      <div class="native-nav">
+        <span class="back" onclick="back()">‹</span
+        ><span id="nav-title">中登有谱</span><span class="capsule">••• ⦿</span>
+      </div>
+      <div id="screen" class="screen"></div>
+    </main>
+    <script src="preview-data.js?v=20"></script>
+    <script>
+      const P = window.PREVIEW;
+      const style = document.createElement("style");
+      style.textContent = P.styles;
+      document.head.append(style);
+      const overrides = document.createElement("style");
+      overrides.textContent =
+        ".screen .tabbar{position:absolute;padding-bottom:25px}.screen .overlay{position:absolute}.screen .mic-float{position:absolute;bottom:92px}.screen input{min-width:0}.screen .qty{width:60px;flex-shrink:0}.screen .unit-input{width:46px;flex-shrink:0}.screen .inline-input.grow{width:0}.screen .btn-outline{border:1px solid #C96F3B}.screen textarea{min-height:120px}.screen .filters{overflow-x:auto}.screen .page{padding-left:21px;padding-right:21px}.screen .grow{min-width:0}.screen button[disabled]{cursor:default}";
+      document.head.append(overrides);
+      let cache = {},
+        current = null,
+        currentName = "",
+        history = [],
+        timer = null;
+      let pageOptions = null;
+      const main = document.querySelector("#screen");
+      function resolve(base, file) {
+        const parts = (
+            file[0] === "."
+              ? base.split("/").slice(0, -1).join("/") + "/" + file
+              : file
+          ).split("/"),
+          out = [];
+        for (const p of parts) {
+          if (p === "..") out.pop();
+          else if (p !== ".") out.push(p);
+        }
+        const resolved = out.join("/");
+        return /\.json$/.test(resolved)
+          ? resolved
+          : resolved.replace(/\.js$/, "") + ".js";
+      }
+      function req(file, base = "") {
+        file = resolve(base, file);
+        if (cache[file]) return cache[file].exports;
+        const module = { exports: {} };
+        cache[file] = module;
+        new Function(
+          "require",
+          "module",
+          "exports",
+          "Page",
+          "Component",
+          "App",
+          "wx",
+          "requirePlugin",
+          P.modules[file],
+        )(
+          (x) => req(x, file),
+          module,
+          module.exports,
+          (o) => (pageOptions = o),
+          (o) => {},
+          () => {},
+          wx,
+          () => {
+            throw Error("preview");
+          },
+        );
+        return module.exports;
+      }
+      function toast(title) {
+        const old = document.querySelector(".toast");
+        if (old) old.remove();
+        const el = document.createElement("div");
+        el.className = "toast";
+        el.textContent = title;
+        document.querySelector(".phone").append(el);
+        setTimeout(() => el.remove(), 2600);
+      }
+      function modal(o) {
+        const shade = document.createElement("div");
+        shade.className = "dialog-shade";
+        const dialog = document.createElement("div");
+        dialog.className = "dialog";
+        const title = document.createElement("strong");
+        title.textContent = o.title;
+        const p = document.createElement("p");
+        p.textContent = o.content;
+        dialog.append(title, p);
+        const actions = document.createElement("div");
+        actions.className = "dialog-actions";
+        for (const [label, yes] of o.showCancel === false
+          ? [["知道了", true]]
+          : [
+              ["再想想", false],
+              ["确定", true],
+            ]) {
+          const b = document.createElement("button");
+          b.textContent = label;
+          b.onclick = () => {
+            shade.remove();
+            if (o.success) o.success({ confirm: yes, cancel: !yes });
+          };
+          actions.append(b);
+        }
+        dialog.append(actions);
+        shade.append(dialog);
+        document.querySelector(".phone").append(shade);
+      }
+      const wx = {
+        getStorageSync: (k) =>
+          JSON.parse(localStorage.getItem("preview." + k) || "null"),
+        setStorageSync: (k, v) =>
+          localStorage.setItem("preview." + k, JSON.stringify(v)),
+        showToast: (o) => toast(o.title),
+        showModal: modal,
+        navigateTo: (o) => route(o.url),
+        redirectTo: (o) => route(o.url, true),
+        switchTab: (o) => route(o.url, true),
+        navigateBack: () => back(),
+        setNavigationBarTitle: (o) =>
+          (document.querySelector("#nav-title").textContent = o.title),
+        showActionSheet: (o) => {
+          modal({
+            title: "请选择",
+            content: o.itemList.join(" / "),
+            success: (r) => r.confirm && o.success({ tapIndex: 0 }),
+          });
+        },
+        setClipboardData: (o) => {
+          navigator.clipboard?.writeText(o.data);
+          toast("清单已复制");
+        },
+        authorize: (o) => o.fail && o.fail(),
+      };
+      function evaluate(s, ctx) {
+        try {
+          return new Function("d", "with(d){return (" + s + ")}")(ctx);
+        } catch (e) {
+          console.warn("expression", s, e.message);
+          return "";
+        }
+      }
+      function interpolate(s, ctx) {
+        return s.replace(/{{([\s\S]*?)}}/g, (_, expr) => {
+          const value = evaluate(expr, ctx);
+          return value == null ? "" : String(value);
+        });
+      }
+      function exact(s, ctx) {
+        const m = /^{{([\s\S]*)}}$/.exec(s || "");
+        return m ? evaluate(m[1], ctx) : s;
+      }
+      function children(node, ctx, parent) {
+        if (node.text)
+          parent.append(document.createTextNode(interpolate(node.text, ctx)));
+        let branch = false;
+        for (const c of node.children) {
+          const a = c.node.attrs;
+          let show = true;
+          if ("wx-if" in a) {
+            show = !!exact(a["wx-if"], ctx);
+            branch = show;
+          } else if ("wx-elif" in a) {
+            show = !branch && !!exact(a["wx-elif"], ctx);
+            branch = branch || show;
+          } else if ("wx-else" in a) {
+            show = !branch;
+            branch = true;
+          } else branch = false;
+          if (show) renderNode(c.node, ctx, parent);
+          if (c.tail)
+            parent.append(document.createTextNode(interpolate(c.tail, ctx)));
+        }
+      }
+      function renderNode(node, ctx, parent, loop = false) {
+        const a = node.attrs;
+        if (a["wx-for"] && !loop) {
+          const list = exact(a["wx-for"], ctx) || [];
+          list.forEach((item, index) =>
+            renderNode(
+              node,
+              {
+                ...ctx,
+                [a["wx-for-item"] || "item"]: item,
+                [a["wx-for-index"] || "index"]: index,
+              },
+              parent,
+              true,
+            ),
+          );
+          return;
+        }
+        if (node.tag === "root" || node.tag === "block") {
+          children(node, ctx, parent);
+          return;
+        }
+        const map = {
+            view: "div",
+            text: "span",
+            image: "img",
+            "scroll-view": "div",
+            picker: "div",
+          },
+          el = document.createElement(map[node.tag] || node.tag);
+        for (const [k, v] of Object.entries(a)) {
+          if (
+            k.startsWith("wx-") ||
+            k.startsWith("bind") ||
+            k.startsWith("catch") ||
+            ["range", "mode", "auto-height", "scroll-x"].includes(k)
+          )
+            continue;
+          const val = interpolate(v, ctx);
+          if (k === "disabled") {
+            el.disabled = !!exact(v, ctx);
+            continue;
+          }
+          if (k === "src") {
+            el.src = val.startsWith("/assets/") ? "miniprogram" + val : val;
+            continue;
+          }
+          if (k === "style") {
+            el.setAttribute(
+              k,
+              val.replace(/([\d.]+)rpx/g, (_, n) => Number(n) * 0.52 + "px"),
+            );
+            continue;
+          }
+          if (k === "type" && ["digit", "number"].includes(v)) {
+            el.type = "number";
+            continue;
+          }
+          el.setAttribute(k, val);
+        }
+        if (node.tag === "textarea") el.value = interpolate(a.value || "", ctx);
+        const bind = (name, event) => {
+          if (!a[name]) return;
+          el.addEventListener(event, (ev) => {
+            if (name.startsWith("catch")) ev.stopPropagation();
+            const fn = current[a[name]];
+            if (fn)
+              fn.call(current, {
+                currentTarget: { dataset: { ...el.dataset } },
+                detail: { value: el.value },
+                target: { dataset: { ...el.dataset } },
+              });
+          });
+        };
+        bind("bindtap", "click");
+        bind("catchtap", "click");
+        bind("bindinput", "input");
+        bind("bindchange", "change");
+        if (a.bindtap) el.dataset.tap = a.bindtap;
+        if (node.tag === "image")
+          el.style.objectFit =
+            a.mode === "scaleToFill"
+              ? "fill"
+              : a.mode === "aspectFill"
+                ? "cover"
+                : "contain";
+        if (node.tag === "picker") {
+          const field = document.createElement(
+            a.mode === "date" ? "input" : "select",
+          );
+          if (a.mode === "date") {
+            field.type = "date";
+            field.value = interpolate(a.value || "", ctx);
+          } else {
+            const values = exact(a.range, ctx) || [];
+            for (let i = 0; i < values.length; i++) {
+              const option = document.createElement("option");
+              option.value = i;
+              option.textContent = values[i];
+              field.append(option);
+            }
+          }
+          field.className = "picker";
+          field.onchange = () => {
+            current[a.bindchange]?.call(current, {
+              currentTarget: { dataset: { ...el.dataset } },
+              detail: { value: field.value },
+            });
+          };
+          el.append(field);
+        } else children(node, ctx, el);
+        parent.append(el);
+      }
+      function render() {
+        if (!current) return;
+        const active = document.activeElement;
+        const focus =
+          active && main.contains(active)
+            ? {
+                field: active.dataset.field,
+                index: active.dataset.index,
+                start: active.selectionStart,
+              }
+            : null;
+        const scroll = main.scrollTop;
+        main.innerHTML = "";
+        renderNode(
+          P.templates["pages/" + currentName + "/" + currentName],
+          current.data,
+          main,
+        );
+        if (["home", "fridge", "recipes", "plaza", "account"].includes(currentName)) {
+          const selected = ["home", "fridge", "recipes", "plaza", "account"].indexOf(
+            currentName,
+          );
+          const bar = document.createElement("div");
+          bar.className = "tabbar";
+          [
+            ["home", "今天", "home"],
+            ["fridge", "冰箱", "fridge"],
+            ["recipes", "食谱", "book"],
+            ["plaza", "广场", "sun"],
+            ["account", "我的", "person"],
+          ].forEach(([name, label, icon], i) => {
+            const tab = document.createElement("div");
+            tab.className = "tab " + (i === selected ? "selected" : "");
+            tab.innerHTML =
+              '<img src="miniprogram/assets/' +
+              icon +
+              '.png"><span>' +
+              label +
+              "</span>" +
+              (i === selected ? '<div class="dot"></div>' : "");
+            tab.onclick = () => navigate(name);
+            bar.append(tab);
+          });
+          main.append(bar);
+        }
+        main.scrollTop = scroll;
+        if (focus && focus.field) {
+          const selector =
+            '[data-field="' +
+            focus.field +
+            '"]' +
+            (focus.index !== undefined
+              ? '[data-index="' + focus.index + '"]'
+              : "");
+          const el = main.querySelector(selector);
+          if (el) {
+            el.focus();
+            try {
+              el.setSelectionRange(focus.start, focus.start);
+            } catch {}
+          }
+        }
+      }
+      function navigate(name, query = {}, replace = false) {
+        current?.onHide?.();
+        if (current && !replace)
+          history.push({ name: currentName, query: current.query });
+        current?.onUnload?.();
+        const file = "pages/" + name + "/" + name + ".js";
+        delete cache[file];
+        req(file);
+        currentName = name;
+        current = {
+          ...pageOptions,
+          data: JSON.parse(JSON.stringify(pageOptions.data)),
+          query,
+          getTabBar: () => ({ setData: () => {} }),
+          setData(update) {
+            for (const [k, v] of Object.entries(update)) {
+              const parts = k.replace(/\[(\d+)\]/g, ".$1").split(".");
+              let obj = this.data;
+              for (const p of parts.slice(0, -1)) obj = obj[p];
+              obj[parts.at(-1)] = v;
+            }
+            clearTimeout(timer);
+            timer = setTimeout(render, 0);
+          },
+        };
+        document.querySelector("#nav-title").textContent = {
+          home: "中登有谱",
+          fridge: "我的小冰箱",
+          recipes: "我的食谱",
+          plaza: "食谱广场",
+          account: "个人中心",
+          recipe: "今天吃这一道",
+          editor: "记下一道好菜",
+          shopping: "买菜清单",
+          menus: "我的菜单",
+        }[name];
+        current.onLoad?.(query);
+        current.onShow?.();
+        current.onReady?.();
+        render();
+        main.scrollTop = 0;
+      }
+      function route(url, replace = false) {
+        const [p, q] = url.split("?");
+        navigate(
+          p.split("/").filter(Boolean).at(-1),
+          Object.fromEntries(new URLSearchParams(q)),
+          replace,
+        );
+      }
+      function back() {
+        const p = history.pop();
+        if (p) navigate(p.name, p.query, true);
+        else navigate("home", {}, true);
+      }
+      window.navigate = navigate;
+      window.back = back;
+      navigate("home");
+    </script>
+  </body>
+</html>

@@ -1,0 +1,74 @@
+<view class="page tab-page">
+  <view class="row between">
+    <view class="title">去别人家，借道菜</view>
+    <image class="icon" src="/assets/sun.png" />
+  </view>
+  <view class="subtitle">不知道做什么？来找找灵感。</view>
+  <view class="community-hero">
+    <image src="/assets/table.png" mode="aspectFit" />
+    <view>
+      <view class="section-title">人间烟火，<view/>都是家常。</view>
+    </view>
+  </view>
+  <view wx:if="{{local}}" class="note">示例广场 · 连接云环境后可分享真实食谱</view>
+  <view class="row search">
+    <image class="icon-small" src="/assets/search.png" />
+    <input placeholder="搜菜名或创作者昵称" bindinput="search"  placeholder-style="color: #9B8570;"/>
+  </view>
+  <scroll-view scroll-x="{{true}}" class="filters"><view wx:for="{{tags}}" wx:key="*this" class="chip {{selectedTag===item?'active':''}}" data-value="{{item}}" bindtap="selectTag">{{item}}</view></scroll-view>
+  <view class="row between section">
+    <view class="section-title">{{local?'家常灵感':'大家最近在做'}}</view>
+    <view class="link" bindtap="add">分享我的拿手菜 →</view>
+  </view>
+  <view class="row gap sort-options"><view class="link {{sort==='latest'?'sort-active':''}}" data-value="latest" bindtap="selectSort">最新发布</view><view class="link {{sort==='popular'?'sort-active':''}}" data-value="popular" bindtap="selectSort">最多收藏</view></view>
+  <view wx:if="{{loading}}" class="empty">正在翻食谱…</view>
+  <view wx:elif="{{error}}" class="empty" bindtap="load">{{error}} 点击重试</view>
+  <block wx:else="">
+    <view wx:for="{{items}}" wx:key="id" class="community-card">
+      <view class="community-card-main" data-id="{{item.id}}" bindtap="detail">
+        <image class="community-thumb" src="{{item.coverSrc}}" mode="{{item.hasCover?'aspectFill':'aspectFit'}}" />
+        <view class="community-copy">
+          <view class="community-heading">
+            <view class="community-title">{{item.title}}</view>
+            <view class="community-author">
+              <image class="author-avatar" src="{{item.authorAvatar || '/assets/home.png'}}" mode="aspectFill" />
+              <text class="community-author-name">{{item.author}}</text>
+            </view>
+          </view>
+          <view class="community-tags">
+            <text class="tag">{{item.minutes}}分钟</text>
+            <text class="tag">{{item.difficulty}}</text>
+            <text wx:if="{{item.calories>0}}" class="tag">{{item.calories}}千卡/份</text>
+            <text wx:if="{{local}}" class="tag">示例</text>
+            <text class="tag" wx:for="{{item.tags}}" wx:key="*this" wx:for-item="tag">{{tag}}</text>
+          </view>
+        </view>
+      </view>
+      <view class="card-bottom">
+        <text class="collection-count">{{item.collectionCount||0}} 人收藏</text>
+        <button wx:if="{{item.publicId}}" class="link comment-action" data-id="{{item.id}}" bindtap="openComments">评论</button>
+        <text wx:if="{{item.isOwner}}" class="own-recipe card-save">我的食谱</text>
+        <button wx:else="" class="link card-save {{item.saved?'is-collected':''}}" data-id="{{item.id}}" bindtap="collect" >{{item.saved?'★ 已收藏':'☆ 收藏'}}</button>
+      </view>
+    </view>
+    <button wx:if="{{hasMore}}" class="link" bindtap="loadMore">加载更多</button>
+    <view wx:if="{{!items.length}}" class="empty">{{query?'换个菜名、昵称或标签试试吧':'还没有公开食谱，先记下自己的拿手菜吧。'}}</view>
+  </block>
+</view>
+
+<view wx:if="{{commentRecipe}}" class="overlay" bindtap="closeComments">
+  <view class="sheet comments-sheet" catchtap="stop">
+    <view class="row between"><view class="section-title">{{commentRecipe.title}} · 评论</view><button class="close" bindtap="closeComments" disabled="{{commentSending}}">×</button></view>
+    <scroll-view scroll-y="{{true}}" class="comments-list">
+      <view wx:if="{{commentsLoading}}" class="note">加载中…</view>
+      <view wx:elif="{{!comments.length}}" class="empty">还没有评论，说说你的做法吧。</view>
+      <view wx:for="{{comments}}" wx:key="id" class="list-row"><view class="muted">{{item.nickname}} · {{item.authorCode}} {{item.mine?'（我）':''}}</view><text class="comment-body" selectable="{{true}}">{{item.text}}</text></view>
+    </scroll-view>
+    <view class="note">显示最近 50 条评论</view>
+    <view wx:if="{{commentError}}" class="warning" bindtap="loadComments">{{commentError}} · 点击重新加载</view>
+    <textarea class="comment-input" value="{{commentText}}" bindinput="commentInput" maxlength="500" disabled="{{commentSending}}" placeholder="分享做法或问问小窍门…" placeholder-style="color:#9B8570"/>
+    <button class="btn" bindtap="sendComment" loading="{{commentSending}}" disabled="{{commentSending}}">发表评论</button>
+  </view>
+</view>
+
+<profile-gate id="profileGate" />

@@ -1,0 +1,16 @@
+<view wx:if="{{visible}}" class="profile-mask" catchtouchmove="noop">
+  <view class="profile-sheet">
+    <view class="section-title">开启自己的厨房</view>
+    <view class="note">保存食材、食谱和个人资料时，需要确认你的身份。头像昵称由你选择，用于分享和评论。</view>
+    <view wx:if="{{busy}}" class="section">正在确认身份…</view>
+    <form wx:else bindsubmit="save">
+      <button class="profile-avatar" open-type="chooseAvatar" bindchooseavatar="choose" disabled="{{saving}}"><image src="{{avatar}}" mode="aspectFill" /></button>
+      <view class="muted">选择头像</view>
+      <input class="profile-nickname" name="nickname" type="nickname" value="{{nickname}}" maxlength="24" bindinput="nickname" bindblur="nickname" placeholder="填写昵称" disabled="{{saving}}" />
+      <view wx:if="{{error}}" class="warning">{{error}}</view>
+      <button class="link" bindtap="privacy">用户隐私保护指引</button>
+      <button class="btn section" form-type="submit" loading="{{saving}}" disabled="{{saving}}">保存并继续</button>
+    </form>
+    <button class="link section" bindtap="cancel" disabled="{{saving}}">暂不填写，继续浏览</button>
+  </view>
+</view>

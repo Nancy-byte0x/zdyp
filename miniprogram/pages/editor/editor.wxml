@@ -1,0 +1,225 @@
+<view class="page">
+  <view class="title">{{mode==='fridge'?'冰箱里有哪些食材':'掌握家的味道'}}</view>
+  <view class="warning section" wx:if="{{fromPlaza}}">先保存到我的食谱，再从详情页确认发布到广场。</view>
+  <view wx:if="{{mode==='recipe'}}" class="cover-editor">
+    <image wx:if="{{coverFile || coverLocal}}" class="cover-preview" src="{{coverSrc}}" mode="aspectFill" />
+    <view wx:else="" class="cover-placeholder">
+      <image src="/assets/camera.png" />
+      <text>给拿手菜，拍张封面</text>
+    </view>
+    <view class="note">可以先用默认插画保存，做好后再补成品照片。</view>
+    <view class="cover-actions">
+      <button data-source="camera" bindtap="chooseCover" disabled="{{uploading}}">{{uploading?'照片处理中…':'拍一张'}}</button>
+      <button data-source="album" bindtap="chooseCover" disabled="{{uploading}}">从相册选</button>
+      <button wx:if="{{coverFile || coverLocal}}" bindtap="resetCover" disabled="{{uploading}}">恢复插画</button>
+    </view>
+  </view>
+  <view class="panel section" wx:if="{{showRaw}}">
+    <view class="row between">
+      <view class="section-title">说一说，或写下来</view>
+      <view class="link" bindtap="sample">试试示例</view>
+    </view>
+    <textarea
+      class="raw"
+      value="{{raw}}"
+      data-field="raw"
+      bindinput="field"
+      bindblur="textBlur"
+      cursor-spacing="24"
+      maxlength="5000"
+      placeholder="{{mode==='fridge'?'例如：番茄 2 个，鸡蛋 6 个，牛奶 500 毫升':'菜名：番茄鸡蛋面。食材：番茄 2 个，鸡蛋 2 个，面条 100 克。做法：先炒鸡蛋，再炒番茄……'}}"
+      placeholder-style="color: #9B8570;"/>
+    <view class="record-center">
+      <view class="record-label">{{voicePhase==='listening'?'正在录音 · 点击结束':voicePhase==='preparing'?'正在打开麦克风…':voicePhase==='processing'?'正在识别，请稍候…':(mode==='fridge'?'点一下，说说买了什么':'点一下，把做法说给我听')}}</view>
+      <button class="mic-button record-button {{voicePhase==='listening'?'is-recording':''}}" bindtap="record" aria-label="{{voicePhase==='listening'?'正在录音，点击结束':voicePhase==='preparing'?'正在打开麦克风':voicePhase==='processing'?'正在识别，请稍候':'点击开始语音输入'}}" disabled="{{voicePhase==='preparing'||voicePhase==='processing'}}">
+        <view wx:if="{{voicePhase==='listening'}}" class="voice-wave"><view/><view/><view/><view/><view/></view>
+        <view wx:elif="{{voicePhase==='preparing'||voicePhase==='processing'}}" class="voice-spinner"/>
+        <image wx:else="" src="/assets/mic.png" />
+      </button>
+    </view>
+    <view wx:if="{{voiceError}}" class="warning">{{voiceError}}</view>
+    <button class="btn btn-outline" bindtap="parse">整理成{{mode==='fridge'?'食材清单':'我的食谱'}} →</button>
+    <view class="note" style="margin-top:18rpx">{{recording?'正在听，最多 60 秒。结束后会填入文字。':voiceEnabled?'语音转为文字后，点击整理，再核对保存。':'语音待配置；可先输入文字，或用手机键盘语音。'}}</view>
+  </view>
+  <view class="note section">文字整理基于明确的食材、数量与单位；“少许”“适量”请手动补充。保存前请核对，避免遗漏。</view>
+  <block wx:if="{{mode==='recipe'}}">
+    <view class="field">
+      <text class="label">这道菜叫什么</text>
+      <input
+        value="{{title}}"
+        data-field="title"
+        bindinput="field"
+        maxlength="30"
+        placeholder="给拿手菜起个名字"
+        placeholder-style="color: #9B8570;"/>
+    </view>
+    <view class="stack">
+      <view class="field">
+        <text class="label">几人份</text>
+        <input type="number" value="{{servings}}" data-field="servings" bindinput="field" maxlength="2" placeholder="1 至 20 人份" />
+      </view>
+      <view class="field">
+        <text class="label">烹饪时间 / 分钟</text>
+        <input type="number" value="{{minutes}}" data-field="minutes" bindinput="field" />
+      </view>
+    </view>
+    <view class="field">
+      <text class="label">烹饪难度</text>
+      <picker range="{{difficulties}}" bindchange="difficulty">
+        <view class="picker">{{difficulty}} ⌄</view>
+      </picker>
+    </view>
+    <view class="field">
+      <text class="label">每份热量</text>
+      <view class="row gap">
+        <view class="chip {{calorieMode==='auto'?'active':''}}" data-value="auto" bindtap="calorieMode">按食材和做法估算</view>
+        <view class="chip {{calorieMode==='manual'?'active':''}}" data-value="manual" bindtap="calorieMode">自己填写</view>
+      </view>
+      <input
+        wx:if="{{calorieMode==='manual'}}"
+        type="digit"
+        value="{{calories}}"
+        data-field="calories"
+        bindinput="field"
+        placeholder="每份多少千卡"
+        placeholder-style="color: #9B8570;"/>
+      <view wx:else="" class="nutrition-box">
+        <view wx:if="{{estimate.complete}}">约 {{estimate.calories}} 千卡 / 份</view>
+        <view wx:else="">已知食材约 {{estimate.partial}} 千卡 / 份，待补全</view>
+        <view wx:for="{{estimate.missing}}" wx:key="index" class="muted">{{item.name||'食材'}}：{{item.reason}}</view>
+        <view class="note">热量仅供参考，调料不逐项计入。识别做法：{{estimate.method}}；{{estimate.assumedOilGrams?'采用默认用油补偿，实际热量会因用量变化。':'未额外补偿用油热量。'}}</view>
+      </view>
+    </view>
+  </block>
+  <view class="section {{mode==='recipe'?'recipe-input-card':''}}">
+    <view class="row between {{mode==='recipe'?'input-card-heading':''}}">
+      <view class="section-title">{{mode==='fridge'?'这次买了什么':'所需食材'}}</view>
+      <text class="muted" wx:if="{{mode==='recipe'}}">以下为 {{servings}} 人份的总量</text>
+    </view>
+    <view class="ingredient-edit" wx:if="{{mode==='fridge'||!item.isSeasoning}}" wx:for="{{ingredients}}" wx:key="index">
+      <view class="row gap">
+        <input
+          class="inline-input grow"
+          placeholder="食材名"
+          value="{{item.name}}"
+          data-index="{{index}}"
+          data-field="name"
+          bindinput="ingredient"
+          maxlength="20"
+          placeholder-style="color: #9B8570;"/>
+        <input
+          class="inline-input qty"
+          type="digit"
+          placeholder="数量"
+          value="{{item.quantity}}"
+          data-index="{{index}}"
+          data-field="quantity"
+          bindinput="ingredient"
+          placeholder-style="color: #9B8570;"/>
+        <input
+          class="inline-input unit-input"
+          placeholder="单位"
+          value="{{item.unit}}"
+          data-index="{{index}}"
+          data-field="unit"
+          bindinput="ingredient"
+          maxlength="6"
+          placeholder-style="color: #9B8570;"/>
+        <text class="close" data-index="{{index}}" bindtap="removeRow">×</text>
+      </view>
+      <view wx:if="{{item.unitHint}}" class="warning">{{item.unitHint}}</view>
+      <view class="row gap ingredient-extra" wx:if="{{mode==='recipe'}}">
+        <picker range="{{foodNames}}" data-index="{{index}}" bindchange="foodMatch">
+          <view class="food-match">{{item.nutritionId?'已手动匹配食材库':'匹配食材库'}} ⌄</view>
+        </picker>
+        <input
+          class="weight-input"
+          type="digit"
+          placeholder="可食重量 / 克（选填）"
+          value="{{item.grams||''}}"
+          data-index="{{index}}"
+          data-field="grams"
+          bindinput="ingredient"
+          placeholder-style="color: #9B8570;"/>
+      </view>
+    </view>
+    <button class="link" bindtap="addRow">＋ 再加一种</button>
+    <view class="note">重量建议用 g / kg，体积用 ml / L，其余可用个、根等。</view>
+  </view>
+  <view wx:if="{{mode==='recipe'}}" class="section recipe-input-card">
+    <view class="row between input-card-heading"><view class="section-title">所需调料</view><button class="link" bindtap="detectSeasonings">从做法提取</button></view>
+    <view class="note">只需记录调料名称，用量按个人口味调整；调料不逐项计入热量，也不自动扣库存。</view>
+    <view class="ingredient-edit" wx:if="{{item.isSeasoning}}" wx:for="{{ingredients}}" wx:key="index">
+      <view class="row gap">
+        <input class="inline-input grow" placeholder="调料名" value="{{item.name}}" data-index="{{index}}" data-field="name" bindinput="ingredient" maxlength="20" />
+        <text class="muted">适量</text>
+        <text class="close" data-index="{{index}}" bindtap="removeRow">×</text>
+      </view>
+    </view>
+    <button class="link" data-seasoning="{{true}}" bindtap="addRow">＋ 手动添加调料</button>
+  </view>
+  <block wx:if="{{mode==='recipe'}}">
+    <view class="field recipe-input-card steps-input-card">
+      <view class="row between input-card-heading"><view class="section-title">所需步骤</view><button class="link" bindtap="toggleSteps">{{expandAll?'逐步编辑':'全部展开'}}</button></view>
+      <view class="note input-card-note">按顺序记录做法，每步可配一张照片。</view>
+      <view class="step-editor" wx:for="{{stepRows}}" wx:key="key">
+        <view class="step-heading" data-key="{{item.key}}" bindtap="selectStep"><text class="step-index">{{index+1}}</text><text class="grow">{{activeStep===item.key||expandAll?'步骤 '+(index+1):(item.text||'待填写')}}</text><text>{{activeStep===item.key||expandAll?'⌃':'⌄'}}</text></view>
+        <view class="step-content" wx:if="{{activeStep===item.key||expandAll}}">
+          <textarea value="{{item.text}}" data-key="{{item.key}}" bindinput="stepText" bindblur="textBlur" maxlength="2000" auto-height="{{false}}" cursor-spacing="24" placeholder="描述这一步怎么做" placeholder-style="color:#9B8570"/>
+          <image wx:if="{{item.coverSrc}}" class="step-photo" src="{{item.coverSrc}}" mode="aspectFill" data-src="{{item.coverSrc}}" bindtap="previewStep"/>
+          <view wx:if="{{item.coverSrc}}" class="note">点击缩略图查看大图</view>
+          <view class="step-tools"><button class="link" data-key="{{item.key}}" data-source="camera" bindtap="chooseStepImage" disabled="{{uploading}}">拍步骤图</button><button class="link" data-key="{{item.key}}" data-source="album" bindtap="chooseStepImage" disabled="{{uploading}}">从相册选</button><button wx:if="{{item.coverSrc}}" class="link" data-key="{{item.key}}" bindtap="removeStepImage" disabled="{{uploading}}">移除图片</button><button class="link danger" data-key="{{item.key}}" bindtap="removeStep" disabled="{{uploading}}">删除此步</button></view>
+          <button class="btn btn-outline" data-key="{{item.key}}" bindtap="nextStep" disabled="{{uploading}}">{{index===stepRows.length-1?'完成此步，添加下一步':'下一步'}}</button>
+        </view>
+      </view>
+      <button class="link" bindtap="addStep" disabled="{{uploading}}">＋ 添加步骤</button>
+    </view>
+    <view class="field">
+      <text class="label">给它贴个标签</text>
+      <view class="note">从已有标签中选择，最多 8 个；点击已选标签可移除。</view>
+      <view class="tag-list">
+        <text wx:if="{{foodType}}" class="tag">{{foodType}} · 自动判定</text>
+        <button wx:for="{{selectedTags}}" wx:key="*this" class="tag tag-button active" data-tag="{{item}}" bindtap="removeTag">{{item}} ×</button>
+        <text wx:if="{{!selectedTags.length}}" class="note">尚未选择标签</text>
+      </view>
+      <view class="tag-list">
+        <button wx:for="{{availableTags}}" wx:key="*this" class="tag tag-button" data-tag="{{item}}" bindtap="useTag">＋ {{item}}</button>
+      </view>
+    </view>
+    <view class="field">
+      <text class="label">厨房小记（选填）</text>
+      <textarea
+        value="{{note}}"
+        data-field="note"
+        bindinput="field"
+        bindblur="textBlur"
+        maxlength="1000"
+        auto-height="{{true}}"
+        placeholder="比如：妈妈说，出锅前再放一点葱。"
+        placeholder-style="color: #9B8570;"/>
+    </view>
+  </block>
+  <view wx:if="{{mode==='fridge'}}" class="stack">
+    <view class="field">
+      <text class="label">放在哪里</text>
+      <picker range="{{['冷藏','冷冻']}}" bindchange="zone">
+        <view class="picker">{{zone==='frozen'?'冷冻':'冷藏'}} ⌄</view>
+      </picker>
+    </view>
+    <view class="field">
+      <text class="label">这批的存放日期</text>
+      <picker
+        mode="date"
+        end="{{today}}"
+        value="{{storedOn}}"
+        data-field="storedOn"
+        bindchange="field"
+      >
+        <view class="picker">{{storedOn}} ⌄</view>
+      </picker>
+    </view>
+  </view>
+  <button class="btn section" loading="{{saving}}" disabled="{{saving||recording||uploading||voicePhase!=='idle'}}" bindtap="save">{{mode==='fridge'?'放进我的冰箱':'收进我的食谱'}}</button>
+</view>
+
+<profile-gate id="profileGate" />

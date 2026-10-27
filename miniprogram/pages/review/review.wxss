@@ -1,0 +1,14 @@
+.review-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+  margin: 20rpx 0;
+}
+.review-images image {
+  width: 150rpx;
+  height: 150rpx;
+  border-radius: 12rpx;
+}
+.panel .row {
+  margin-top: 20rpx;
+}

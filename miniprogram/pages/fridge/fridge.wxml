@@ -1,0 +1,134 @@
+<view class="page tab-page fridge-page">
+  <view wx:if="{{hasExamples}}" class="warning section" style="margin-bottom: 20px;">冰箱和个人食谱暂无记录，先看看示例，再添加吧～</view>
+  <view class="row between">
+    <view></view>
+    <view class="row gap" bindtap="shopping">
+      <image class="icon-small" src="/assets/bag.png" />
+      <text class="small">买菜清单<text wx:if="{{shopping}}"> · {{shopping}}</text>
+      </text>
+    </view>
+  </view>
+  <view class="row search">
+    <image class="icon-small" src="/assets/search.png" />
+    <input placeholder="今天冰箱里有什么？" bindinput="search" value="{{query}}" placeholder-style="color: #9B8570;" />
+  </view>
+  <scroll-view scroll-x="" class="filters">
+    <view wx:for="{{categories}}" wx:key="*this" class="chip {{filter===item?'active':''}}" data-value="{{item}}" bindtap="filter">{{item}}</view>
+  </scroll-view>
+  <view wx:if="{{urgentCount}}" class="warning row between" bindtap="urgent">
+    <text>{{urgentCount}} 批食材已放超过一周</text>
+    <text>{{urgent?'看全部':'去看看'}} →</text>
+  </view>
+  <view class="fridge-scene">
+    <image class="fridge-background" src="/assets/open-fridge.png" mode="scaleToFill" />
+    <view class="fridge-interior">
+      <view class="compartment chilled">
+        <view class="row between shelf-heading">
+          <view>
+            <text class="room-title">冷藏室</text>
+            <text class="room-count"> · {{chilled.length}}</text>
+          </view>
+          <text class="add-room" data-zone="chilled" bindtap="add">＋</text>
+        </view>
+        <view class="food-grid">
+          <view wx:for="{{chilled}}" wx:key="id" class="food-tile" data-id="{{item.id}}" bindtap="edit">
+            <view wx:if="{{item.urgent}}" class="food-warning">超过一周</view>
+            <image class="food-picture" src="{{item.art}}" mode="aspectFit" />
+            <view class="food-name">{{item.name}}<text wx:if="{{item.example}}" class="tag">示例</text></view>
+            <view class="food-amount">{{item.quantity}} {{item.unit}}</view>
+            <view class="stored-date {{item.urgent?'warn':''}}">{{item.status}}</view>
+          </view>
+        </view>
+        <view wx:if="{{!chilled.length}}" class="room-empty" data-zone="chilled" bindtap="add">{{query||filter!=='全部'||urgent?'没有匹配的食材':'＋ 放点新鲜进来'}}</view>
+      </view>
+      <view class="shelf-divider" />
+      <view class="compartment frozen">
+        <view class="row between shelf-heading">
+          <view>
+            <text class="room-title">冷冻室</text>
+            <text class="room-count"> · {{frozen.length}}</text>
+          </view>
+          <text class="add-room" data-zone="frozen" bindtap="add">＋</text>
+        </view>
+        <view class="food-grid">
+          <view wx:for="{{frozen}}" wx:key="id" class="food-tile" data-id="{{item.id}}" bindtap="edit">
+            <view wx:if="{{item.urgent}}" class="food-warning">超过一周</view>
+            <image class="food-picture" src="{{item.art}}" mode="aspectFit" />
+            <view class="food-name">{{item.name}}<text wx:if="{{item.example}}" class="tag">示例</text></view>
+            <view class="food-amount">{{item.quantity}} {{item.unit}}</view>
+            <view class="stored-date {{item.urgent?'warn':''}}">{{item.status}}</view>
+          </view>
+        </view>
+        <view wx:if="{{!frozen.length}}" class="room-empty" data-zone="frozen" bindtap="add">{{query||filter!=='全部'||urgent?'没有匹配的食材':'＋ 留点好吃的给以后'}}</view>
+      </view>
+    </view>
+  </view>
+  <view class="footnote" style="margin-bottom: 20px;">点食材可整理 · 超过一周会提醒</view>
+  <view wx:if="{{!showForm}}" class="mic-float">
+    <view class="mic-hint">点一下，补充食材</view>
+    <button class="mic-button" bindtap="voice" aria-label="语音或文字批量记食材">
+      <image src="/assets/mic.png" />
+    </button>
+  </view>
+</view>
+<view class="overlay" wx:if="{{showForm}}" bindtap="close">
+  <view class="sheet fridge-sheet" catchtap="stop">
+    <scroll-view scroll-y="{{true}}" class="fridge-form-scroll">
+      <view class="row between">
+        <view class="heading">{{form.id?'整理这份食材':'放进一点新鲜'}}</view>
+        <text class="close" bindtap="close">×</text>
+      </view>
+      <picker range="{{foodNames}}" bindchange="pickFood">
+        <view class="catalog-pick">从 {{catalogCount}} 种常见食材里选 ›</view>
+      </picker>
+      <view class="field">
+        <text class="label">食材名称</text>
+        <input value="{{form.name}}" data-field="name" bindinput="field" maxlength="20" placeholder="例如：番茄" placeholder-style="color: #9B8570;" />
+      </view>
+      <view wx:if="{{foodInfo}}" class="nutrition-inline">
+        <image src="/assets/{{foodInfo.art}}.png" />
+        <view>
+          <text>{{foodInfo.kcal100g}} 千卡 / 100克</text>
+          <view class="muted">{{foodInfo.state}} · 可食部</view>
+        </view>
+      </view>
+      <view class="stack">
+        <view class="field">
+          <text class="label">数量</text>
+          <input type="digit" value="{{form.quantity}}" data-field="quantity" bindinput="field" />
+        </view>
+        <view class="field">
+          <text class="label">单位</text>
+          <picker range="{{units}}" bindchange="unit">
+            <view class="picker">{{form.unit}} ⌄</view>
+          </picker>
+        </view>
+      </view>
+      <view class="stack">
+        <view class="field">
+          <text class="label">存放位置</text>
+          <picker range="{{zones}}" value="{{form.zone==='frozen'?1:0}}" bindchange="zone">
+            <view class="picker">{{form.zone==='frozen'?'冷冻':'冷藏'}} ⌄</view>
+          </picker>
+        </view>
+        <view class="field">
+          <text class="label">存放日期</text>
+          <picker mode="date" end="{{today}}" value="{{form.storedOn}}" data-field="storedOn" bindchange="field">
+            <view class="picker">{{form.storedOn||'请补充'}} ⌄</view>
+          </picker>
+        </view>
+      </view>
+      <view class="field">
+        <text class="label">分类</text>
+        <picker range="{{['蔬果','肉鲜','蛋奶','主食','其他']}}" bindchange="category">
+          <view class="picker">{{form.category}} ⌄</view>
+        </picker>
+      </view>
+    </scroll-view>
+    <view class="fridge-form-actions">
+      <button class="btn" bindtap="save">放好了</button>
+      <button wx:if="{{form.id}}" class="link danger" bindtap="remove">移出这批食材</button>
+    </view>
+  </view>
+</view>
+<profile-gate id="profileGate" />
