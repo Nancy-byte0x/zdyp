@@ -51,7 +51,7 @@ module.exports = {
     return response.result;
   },
   database() {return {collection(name) {
-    if(name!=='kitchens')throw Error('不允许直接访问业务数据');
+    if(!['kitchens','zdyp_kitchens'].includes(name))throw Error('不允许直接访问业务数据');
     return {doc(id) {return {async get() {const result=await (await login()).database().collection('zdyp_kitchens').doc(id).get(); if(result && result.code)throw Object.assign(Error(result.code),{code:result.code}); return result;}};}};
   }};}
 };

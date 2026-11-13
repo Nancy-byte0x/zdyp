@@ -9,49 +9,17 @@
   padding: 24rpx;
 }
 
-.cover-editor {
-  margin-top: 32rpx;
-  border: 1rpx dashed #e8a87c55;
-  border-radius: 16rpx;
-  overflow: hidden;
-  background: #fbf3e9;
-}
-.cover-preview {
-  width: 100%;
-  height: 350rpx;
-}
-.cover-placeholder {
-  height: 270rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  gap: 20rpx;
-  color: #9b8570;
-  font-size: 30rpx;
-}
-.cover-placeholder image {
-  width: 76rpx;
-  height: 76rpx;
-}
-.cover-actions {
-  display: flex;
-  gap: 16rpx;
-  padding: 20rpx;
-  background: #fffdf9;
-}
-.cover-actions button {
-  flex: 1;
-  font-size: 28rpx;
-  color: #4a3628;
-  padding: 6rpx;
-}
+.cover-editor { margin-top: 32rpx; padding: 16rpx; border-radius: 24rpx; background: #fffdf9; }
+.cover-preview { display: block; width: 100%; height: 350rpx; border-radius: 18rpx; background: #fbf3e9; }
+.cover-caption { display: flex; height: 78rpx; align-items: center; justify-content: center; font-size: 26rpx; color: #795e49; }
+button.cover-reset { width: auto; margin: 0; padding: 8rpx 16rpx; font-size: 26rpx; color: #a45228; text-decoration: underline; }
+.cover-actions { display: flex; gap: 16rpx; }
+.cover-actions button { flex: 1; margin: 0; padding: 12rpx 4rpx; border: 1rpx solid #c96f3b; border-radius: 14rpx; font-size: 28rpx; color: #a45228; }
 .record-center {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16rpx;
-  padding: 8rpx 0 30rpx;
+  margin: 40rpx auto 24rpx;
   font-size: 28rpx;
   color: #9b8570;
 }
@@ -201,16 +169,7 @@
   margin: 8rpx;
   font-size: 26rpx;
 }
-button.record-button {
-  width: 200rpx !important;
-  min-width: 200rpx;
-  max-width: 200rpx;
-  height: 112rpx !important;
-  min-height: 112rpx;
-  padding: 0 !important;
-  flex-shrink: 0;
-  border-radius: 50%;
-}
+
 .step-tools button.link,
 button.tag-button {
   width: auto !important;
@@ -278,3 +237,16 @@ button.tag-button {
 .tag-list { display: flex; flex-wrap: wrap; gap: 12rpx; margin-top: 16rpx; }
 .tag-list .tag-button { margin: 0; }
 .tag-list .active { background: #c96f3b; color: #fffdf9; }
+
+button.parse-again {
+  display: block;
+  width: fit-content !important;
+  min-width: 0;
+  margin: 0 0 0 auto;
+  padding: 8rpx 18rpx;
+  border-radius: 24rpx;
+  background: #fbf3e9;
+  color: #914b27;
+  font-size: 26rpx;
+  line-height: 1.5;
+}

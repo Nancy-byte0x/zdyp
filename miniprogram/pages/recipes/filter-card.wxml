@@ -1,0 +1,11 @@
+  <view class="recipe-filters">
+    <view class="filter-head"><text>筛选</text><button class="more-filters-toggle" bindtap="toggleMoreFilters"><view class="sliders"><view/><view/></view>更多筛选<text wx:if="{{extraFilterCount}}"> · {{extraFilterCount}}</text> ›</button></view>
+    <view wx:for="{{primaryGroups}}" wx:for-item="group" wx:key="id" class="filter-group">
+      <view class="filter-group-name">{{group.name}}</view>
+      <scroll-view scroll-x="{{true}}" class="filters">
+        <view class="chip chip-all {{!selectedFilters[group.id]?'active':''}}" data-group="{{group.id}}" data-value="" bindtap="filter">全部</view>
+        <view wx:for="{{group.options}}" wx:key="id" class="chip {{group.id==='stock' && item.id==='ready'?'stock-ready':''}} {{group.id==='stock' && item.id==='expiring'?'stock-expiring':''}} {{selectedFilters[group.id]===item.id?'active':''}}" data-group="{{group.id}}" data-value="{{item.id}}" bindtap="filter">{{item.name}}</view>
+      </scroll-view>
+    </view>
+
+  </view>

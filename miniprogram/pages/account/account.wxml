@@ -1,5 +1,4 @@
 <view class="page tab-page personal-page">
-  <button wx:if="{{isAdmin}}" class="btn btn-outline section" bindtap="review">内容审核 →</button>
   <view class="panel section personal-header row gap" wx:if="{{account.loggedIn}}">
     <image class="personal-avatar" src="{{avatar}}" mode="aspectFill" />
     <view class="grow">
@@ -31,11 +30,12 @@
       <button class="btn section" form-type="submit" loading="{{saving}}" disabled="{{saving}}">保存厨房名片</button>
     </form>
   </view>
-  <view class="panel section" wx:if="{{account.complete}}">
-    <view class="personal-row" bindtap="recipes"><text>我的食谱</text><text class="muted">拿手菜与收藏 ›</text></view>
-    <view class="personal-row" bindtap="fridge"><text>我的冰箱</text><text class="muted">看看还剩什么 ›</text></view>
-    <view class="personal-row" bindtap="menus"><text>我的菜单</text><text class="muted">安排下一餐 ›</text></view>
-    <view class="personal-row" bindtap="shopping"><text>买菜清单</text><text class="muted">把缺的补齐 ›</text></view>
+  <view class="panel section">
+    <block wx:if="{{account.complete}}">
+    <view class="personal-row" bindtap="books"><text>分享食谱本</text><text class="muted">选好家常，分享给好友 ›</text></view>
+    <button class="personal-row" open-type="feedback"><text>意见反馈</text><text class="muted">反馈问题或建议 ›</text></button>
+    </block>
+    <view wx:if="{{isAdmin}}" class="personal-row" bindtap="review"><text>内容审核</text><text class="muted">查看待审内容 ›</text></view>
   </view>
   <button wx:if="{{account.loggedIn}}" class="btn btn-outline section" bindtap="logout" disabled="{{saving}}">退出登录</button>
 </view>

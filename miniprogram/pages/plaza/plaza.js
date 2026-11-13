@@ -2,13 +2,14 @@ const api = require("../../utils/community"),
   s = require("../../utils/store"),
   ui = require("../../utils/ui"),
   media = require("../../utils/media");
+const filters = require("../../utils/recipe-filters");
 Page({
   data: {
     items: [],
     query: "",
-    selectedTag: "全部",
+    selectedFilters: {}, filterGroups: filters.defaults, primaryGroups: filters.defaults.slice(0, 3),
     sort: "latest",
-    tags: ["全部"],
+
     hasMore: false,
     loading: false,
     error: "",
@@ -23,28 +24,23 @@ Page({
   onShow() {
     ui.selectTab(this, 3);
     this.load();
-    require("../../utils/tags")
-      .load()
-      .then((tags) =>
-        this.setData({
-          tags: [
-            "全部",
-            ...new Set([
-              ...this.data.tags.filter((t) => t !== "全部"),
-              ...tags.filter((t) => t.enabled !== false).map((t) => t.name),
-            ]),
-          ],
-        }),
-      );
+    filters.load().then(filterGroups => {
+      this.setData({ filterGroups, primaryGroups: filterGroups.slice(0, 3) });
+      this.applyFilters();
+    }).catch(() => {});
     if (this._unwatch) this._unwatch();
-    this._unwatch = s.subscribe(() => this.filter());
+    this._unwatch = s.subscribe(() => { this.indexRows(); this.applyFilters(); });
   },
   onHide() {
+    this.loadEpoch = (this.loadEpoch || 0) + 1;
+    this.closeFilters();
     clearTimeout(this.searchTimer);
     this.closeComments(true);
     if (this._unwatch) this._unwatch();
   },
   onUnload() {
+    this.loadEpoch = (this.loadEpoch || 0) + 1;
+    this.closeFilters();
     clearTimeout(this.searchTimer);
     this.closeComments(true);
     if (this._unwatch) this._unwatch();
@@ -53,28 +49,18 @@ Page({
     more = more === true;
     const epoch = (this.loadEpoch || 0) + 1;
     this.loadEpoch = epoch;
+    this.filterKey = JSON.stringify([this.data.selectedFilters, s.read().inventory]);
     this.setData({ loading: true, error: "" });
     try {
-      const data = await api.list({
-        sort: this.data.sort,
-        query: this.data.query,
-        tag: this.data.selectedTag,
-        offset: more ? (this.all || []).length : 0,
-      });
-      if (epoch !== this.loadEpoch) return;
-      this.all = more ? [...this.all, ...data.recipes] : data.recipes;
-      this.setData({
-        local: data.local,
-        hasMore: !!data.hasMore,
-        tags: [
-          "全部",
-          ...new Set([
-            ...this.data.tags.filter((t) => t !== "全部"),
-            ...data.recipes.flatMap((r) => r.tags || []),
-          ]),
-        ],
-      });
-      this.filter();
+      if (!more) { this.all = []; this.nextOffset = 0; this.limit = 12; this.indexRows(); }
+      const data = await api.list({ sort: this.data.sort, query: this.data.query, offset: this.nextOffset, filters: filters.serverFilters(this.data.filterGroups,this.data.selectedFilters), inventory: s.read().inventory.map(i => ({name:i.name,quantity:i.quantity,unit:i.unit,storedOn:i.storedOn})) });
+        if (epoch !== this.loadEpoch) return;
+        this.all.push(...data.recipes);
+        this.nextOffset = Number.isInteger(data.nextOffset) ? data.nextOffset : this.nextOffset + data.recipes.length;
+        this.indexRows(data.recipes);
+        this.remoteMore = !!data.hasMore && data.recipes.length > 0 && this.nextOffset <= 10000;
+      this.setData({ local: data.local });
+      this.renderRows();
     } catch (e) {
       if (epoch === this.loadEpoch)
         this.setData({ error: "广场暂时没连上，请稍后重试。" });
@@ -82,24 +68,40 @@ Page({
       if (epoch === this.loadEpoch) this.setData({ loading: false });
     }
   },
-  filter() {
-    this.setData({
-      items: (this.all || [])
-        .filter((r) =>
-          (r.title + " " + r.author)
-            .toLowerCase()
-            .includes(this.data.query.trim().toLowerCase()),
-        )
-        .filter(
-          (r) =>
-            this.data.selectedTag === "全部" ||
-            (r.tags || []).includes(this.data.selectedTag),
-        )
-        .map((r) => ({
-          ...media.view(r),
-          saved: s.isCollected(r),
-        })),
-    });
+  ...filters.controls,
+  indexRows(batch) {
+    if (!batch) {
+      const state = s.read();
+      this.classify = filters.inventoryIndex(state.inventory);
+      this.savedIds = new Set(state.recipes.filter(r => r.mine).flatMap(r => [r.id, r.publicId, r.originAuthor && r.originAuthor.publicId]).filter(Boolean));
+      this.cards = [];
+      batch = this.all || [];
+    }
+    for (const r of batch) {
+      const v = media.view(r, true);
+      this.cards.push({ id:r.id, publicId:r.publicId, title:r.title, author:r.author, authorAvatar:v.authorAvatar,
+        calories:r.calories, difficulty:r.difficulty, minutes:r.minutes, tags:v.tags, coverSrc:v.coverSrc,
+        hasCover:v.hasCover, isOwner:r.isOwner, collectionCount:r.collectionCount,
+        saved:this.savedIds.has(r.publicId || r.id), ...this.classify(r) });
+    }
+  },
+  matching() {
+    const query = this.data.query.trim().toLowerCase();
+    return (this.cards || []).filter(r => require("../../utils/recipe-search").matches(r,query,r.author) &&
+      filters.matches(r, this.data.filterGroups, this.data.selectedFilters));
+  },
+  renderRows() {
+    const rows = this.matching();
+    this.setData({items:rows.slice(0, this.limit), hasMore:rows.length > this.limit || !!this.remoteMore,
+      filtersActive:Object.values(this.data.selectedFilters).some(Boolean),
+      extraFilterCount:this.data.filterGroups.slice(3).filter(g => this.data.selectedFilters[g.id]).length});
+    return rows.length;
+  },
+  applyFilters() {
+    const key = JSON.stringify([this.data.selectedFilters, s.read().inventory]);
+    if (this.filterKey !== key) { this.load(); return; }
+    this.limit = 12;
+    if (!this.renderRows() && this.remoteMore && !this.data.loading) this.load(true);
   },
   selectSort(e) {
     const sort = e.currentTarget.dataset.value;
@@ -107,12 +109,11 @@ Page({
     this.setData({ sort, hasMore: false });
     this.load();
   },
-  selectTag(e) {
-    this.setData({ selectedTag: e.currentTarget.dataset.value });
-    this.load();
-  },
   loadMore() {
-    if (!this.data.loading) this.load(true);
+    if (this.data.loading) return;
+    this.limit += 12;
+    if (this.matching().length <= this.limit - 12 && this.remoteMore) this.load(true);
+    else this.renderRows();
   },
   search(e) {
     this.loadEpoch = (this.loadEpoch || 0) + 1;
@@ -144,7 +145,8 @@ Page({
     try {
       const result = r.publicId ? await api.collect(r) : (s.collect(r), {});
       r.collectionCount = result.collectionCount || r.collectionCount;
-      this.filter();
+      this.indexRows();
+      this.renderRows();
       ui.toast("已收进我的食谱");
     } catch (e) {
       ui.toast(e.message);

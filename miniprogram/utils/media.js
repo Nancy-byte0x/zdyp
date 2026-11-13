@@ -15,7 +15,7 @@ function src(r) {
   }
   return r.coverLocal || fallback(r);
 }
-function view(r) {
+function view(r, listOnly = false) {
   if (!r.originAuthor && r.publicId && !r.isOwner && r.author !== "我的家常")
     r = {
       ...r,
@@ -33,10 +33,10 @@ function view(r) {
       r.originAuthor && r.originAuthor.avatarFile
         ? src({ coverFile: r.originAuthor.avatarFile, art: "home" })
         : r.authorAvatar,
-    coverSrc: src(r),
+    coverSrc: (listOnly && r.thumbnailURL) || src(r),
     hasCover: !!(r.coverFile || r.coverLocal),
     coverError: !!(urls.get(r.coverFile) || {}).error,
-    stepViews: (r.steps || []).map((text, i) => {
+    stepViews: (listOnly ? [] : r.steps || []).map((text, i) => {
       const photo = (r.stepImages || [])[i] || {};
       return {
         text,
@@ -106,18 +106,8 @@ function saveLocal(path) {
   );
 }
 async function upload(path) {
-  const identity = await require("./sync").call("identity");
-  const extension = (path.match(/\.(jpg|jpeg|png|webp)$/i) || [])[1] || "jpg";
-  const cloudPath =
-    "covers/" +
-    identity.owner +
-    "/" +
-    Date.now() +
-    "-" +
-    Math.random().toString(36).slice(2) +
-    "." +
-    extension;
-  const result = await require("./cloud").uploadFile({ cloudPath, filePath: path });
+  // uploadPhoto derives the owner and generates the final key on the server.
+  const result = await require("./cloud").uploadFile({ cloudPath: "covers/", filePath: path });
   // Upload succeeded; a temporary-URL failure must not cause duplicate uploads.
   try {
     const url = (await require("./cloud").getTempFileURL({ fileList: [result.fileID] })).fileList[0];
@@ -131,35 +121,75 @@ function fileSize(path) {
     filePath: path, success: (r) => resolve(r.size), fail: reject,
   }));
 }
+async function supportedPhoto(path) {
+  const {data} = await new Promise((resolve,reject) => wx.getFileSystemManager().readFile({
+    filePath:path,position:0,length:12,success:resolve,fail:reject,
+  }));
+  const b = new Uint8Array(data);
+  return (b[0]===255 && b[1]===216) ||
+    [137,80,78,71,13,10,26,10].every((v,i)=>b[i]===v) ||
+    (String.fromCharCode(...b.slice(0,4))==="RIFF" && String.fromCharCode(...b.slice(8,12))==="WEBP");
+}
 async function compress(path) {
-  const limit = 500 * 1024;
-  const originalSize = await fileSize(path);
-  let best = path, bestSize = originalSize;
-  if (wx.compressImage) {
-    try {
-      const info = await new Promise((resolve, reject) =>
-        wx.getImageInfo({ src: path, success: resolve, fail: reject }));
-      for (const [edge, quality] of [[1280, 70], [1024, 60], [800, 50]]) {
-        const scale = Math.min(1, edge / Math.max(info.width, info.height));
-        const result = await new Promise((resolve, reject) => wx.compressImage({
-          src: path, quality,
-          compressedWidth: Math.max(1, Math.round(info.width * scale)),
-          compressedHeight: Math.max(1, Math.round(info.height * scale)),
-          success: resolve, fail: reject,
-        }));
-        const size = await fileSize(result.tempFilePath);
-        if (size < bestSize) { best = result.tempFilePath; bestSize = size; }
-        if (bestSize <= limit) break;
-      }
-    } catch (e) { /* Small originals can be used if compression is unavailable. */ }
+  const target=300*1024, limit=500*1024;
+  const size=await fileSize(path);
+  let best = "", bestSize = Infinity;
+  if (size<=limit && await supportedPhoto(path)) {
+    best=path; bestSize=size;
+    if(size<=target) return path;
   }
-  if (bestSize > limit) throw Error("图片压缩后仍过大，请裁剪或选择较小的图片（500KB以内）");
+  let info;
+  try {
+    info=await new Promise((resolve,reject)=>wx.getImageInfo({src:path,success:resolve,fail:reject}));
+  } catch (_) { if(best)return best; throw Error("无法读取这张照片，请从相册导出为 JPG 后重试"); }
+  const dimensions=edge=>{
+    const scale=Math.min(1,edge/Math.max(info.width,info.height));
+    return [Math.max(1,Math.round(info.width*scale)),Math.max(1,Math.round(info.height*scale))];
+  };
+  const consider=async file=>{
+    const bytes=await fileSize(file);
+    if(bytes<=limit && bytes<bestSize && await supportedPhoto(file)) { best=file; bestSize=bytes; }
+  };
+  for (const [edge,quality] of [[1600,78],[1280,70],[1024,62],[800,55],[640,48]]) {
+    if(!wx.compressImage)break;
+    const [compressedWidth,compressedHeight]=dimensions(edge);
+    try {
+      const r=await new Promise((resolve,reject)=>wx.compressImage({src:path,quality,compressedWidth,compressedHeight,success:resolve,fail:reject}));
+      await consider(r.tempFilePath);
+      if(bestSize<=target)return best;
+    } catch (_) { /* A smaller target can succeed after an encoder failure. */ }
+  }
+  if(best)return best;
+  // Some devices preserve the source format or ignore native resize parameters.
+  if(wx.createOffscreenCanvas && wx.canvasToTempFilePath) {
+    const [width,height]=dimensions(960);
+    try {
+      const canvas=wx.createOffscreenCanvas({type:"2d",width,height});
+      const img=canvas.createImage();
+      await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=path;});
+      const ctx=canvas.getContext("2d");
+      ctx.fillStyle="#ffffff";ctx.fillRect(0,0,width,height);ctx.drawImage(img,0,0,width,height);
+      for(const quality of [0.72,0.5,0.32]) {
+        const r=await new Promise((resolve,reject)=>wx.canvasToTempFilePath({canvas,fileType:"jpg",quality,success:resolve,fail:reject}));
+        await consider(r.tempFilePath);
+        if(bestSize<=target)break;
+      }
+    } catch (_) { /* Report local processing failure separately from upload. */ }
+  }
+  if(!best)throw Error("这张照片未能在本机压缩，请裁剪后重试或从相册导出为 JPG");
   return best;
+}
+function photoError(error) {
+  const detail = String(error && (error.errMsg || error.message) || "");
+  if (/network|timeout|网络|超时/i.test(detail)) return "网络连接失败";
+  if (/permission|denied|auth|权限|登录/i.test(detail)) return "登录或上传权限无效";
+  if (/格式|大小|500KiB|图片不能超过/.test(detail)) return detail;
+  if (/no such file|not found.*file/i.test(detail)) return "本机照片文件不存在";
+  return "上传服务未完成请求" + (error && (error.errCode || error.code) ? "（" + (error.errCode || error.code) + "）" : "");
 }
 async function pick(source) {
   const file = await choose(source);
   if (!file) return null;
-  if (file.size > 10 * 1024 * 1024) throw Error("请选一张小于 10MB 的照片");
   const local = await saveLocal(await compress(file.tempFilePath));
   if (config.cloudEnv) {
     try {
@@ -171,6 +201,7 @@ async function pick(source) {
         coverLocal: local,
         coverSrc: local,
         pending: true,
+        uploadReason: photoError(e),
       };
     }
   }
@@ -191,4 +222,7 @@ async function promote() {
     });
   }
 }
-module.exports = { src, view, pick, promote, retry };
+function preloadCovers(ids) {
+  return load(ids.filter(id => id && !(urls.has(id) && urls.get(id).expires > Date.now())));
+}
+module.exports = { upload, photoError, preloadCovers, compress, src, view, pick, promote, retry };

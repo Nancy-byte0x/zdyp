@@ -13,7 +13,8 @@ Page({
     ui.unwatch(this);
   },
   refresh() {
-    this.setData({ items: s.read().shopping });
+    const shopping=s.read().shopping;
+    this.setData({seasoningReminder:[...new Set(shopping.flatMap(i=>i.seasoningHints||[]))].join("、"), items: shopping.map(i=>({...i,unit:require("../../utils/domain").foodUnit(i.name,i.unit)})) });
   },
   purchase(e) {
     const item = this.data.items.find(
@@ -24,7 +25,7 @@ Page({
       "将 " +
         item.name +
         " " +
-        item.quantity +
+        (item.unit==="适量"?"":item.quantity) +
         " " +
         item.unit +
         " 入库；存放日期记为今天，默认冷藏，可到冰箱调整。",
@@ -66,9 +67,9 @@ Page({
     if (!this.data.items.length) return;
     wx.setClipboardData({
       data:
-        "中登有谱 · 买菜清单\n" +
+        "总算有谱 · 买菜清单\n" +
         this.data.items
-          .map((i) => i.name + " " + i.quantity + " " + i.unit)
+          .map((i) => i.name + " " + (i.unit==="适量"?"":i.quantity+" ") + i.unit)
           .join("\n"),
     });
   },

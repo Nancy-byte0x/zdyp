@@ -357,3 +357,10 @@ button.entry-avatar {
   height: 140rpx;
   border-radius: 70rpx;
 }
+
+.meal-shortcuts { display: flex; margin-top: 20rpx; padding: 12rpx 0; background: #fffdf9; border: 1rpx solid #e8a87c66; border-radius: 24rpx; }
+.meal-shortcut { flex: 1; min-width: 0; padding: 12rpx 24rpx; }
+.meal-shortcut + .meal-shortcut { border-left: 1rpx solid #e8a87c66; }
+.shortcut-title { display: flex; align-items: center; justify-content: space-between; color: #4a3628; font-size: 32rpx; font-weight: 600; }
+.shortcut-title text { color: #c96f3b; }
+.shortcut-note { margin-top: 4rpx; color: #796452; font-size: 25rpx; }

@@ -21,15 +21,22 @@ async function wechat(path, payload, multipart) {
   if (!response.ok || result.errcode) throw Object.assign(Error('Content check failed'), {errcode:result.errcode});
   return result;
 }
+async function signedURLs(options) {
+  const result = safe(await app.getTempFileURL(options));
+  return {...result, fileList: result.fileList.map(f => ({...f,
+    status: f.code === "SUCCESS" && f.tempFileURL ? 0 : -1
+  }))};
+}
 module.exports = {
   init() {}, DYNAMIC_CURRENT_ENV: ENV,
   database: () => database(app.database()),
   getWXContext: () => ({OPENID: context.getStore()}),
-  getTempFileURL: async options => safe(await app.getTempFileURL(options)),
+  getTempFileURL: signedURLs,
+  uploadFile: async ({cloudPath,fileContent}) => safe(await app.uploadFile({cloudPath:"zdyp/"+cloudPath,fileContent})),
   downloadFile: async options => safe(await app.downloadFile(options)),
   async invoke(handler, event, kind) {
     const user = app.auth().getUserInfo();
-    if (!user.uid || user.isAnonymous || !/^zdyp_[A-Za-z0-9_-]{27}$/.test(user.customUserId)) return {error:'请先登录中登有谱'};
+    if (!user.uid || user.isAnonymous || !/^zdyp_[A-Za-z0-9_-]{27}$/.test(user.customUserId)) return {error:'请先登录总算有谱'};
     // Caller-supplied OPENID, uid, appId and owner never establish identity.
     return context.run(user.customUserId, async () => {
       if(kind === 'kitchen' && event.action === 'uploadMetadata') {
@@ -41,7 +48,7 @@ module.exports = {
         if(!Array.isArray(files)||files.length>50||files.some(f=>typeof f!=='string'))return {error:'图片请求不正确'};
         const own=files.filter(f=>ownFile(f,user.customUserId));
         const other=files.filter(f=>!ownFile(f,user.customUserId));
-        const urls=own.length?safe(await app.getTempFileURL({fileList:own})).fileList:[];
+        const urls=own.length?(await signedURLs({fileList:own})).fileList:[];
         const publicResult=other.length?await handler({action:'publicCovers',fileIds:other}):{files:[]};
         for(const f of publicResult.files||[])urls.push({...f,status:0});
         return {fileList:urls};

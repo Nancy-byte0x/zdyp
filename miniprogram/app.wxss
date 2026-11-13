@@ -381,28 +381,43 @@ image {
   align-items: center;
   gap: 10rpx;
 }
-.mic-button {
-  width: 112rpx;
-  height: 112rpx;
+.mic-float, .record-center {
+  box-sizing: border-box;
+  width: 320rpx;
+  max-width: 92%;
+  padding: 0 12rpx 12rpx;
+  gap: 4rpx;
+}
+button.mic-button {
+  order: -1;
+  box-sizing: border-box;
+  width: 88rpx !important;
+  min-width: 88rpx;
+  max-width: 88rpx;
+  height: 88rpx;
+  padding: 0;
+  margin: -24rpx 0 0;
   border-radius: 50%;
-  background: #c96f3b;
+  background: radial-gradient(circle at 30% 20%, #e8a87c, #c96f3b 85%);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 8rpx 26rpx #4a362830;
-  border: 8rpx solid #e8a87c55;
+  box-shadow: 0 4rpx 12rpx #c96f3b38;
+  border: 3rpx solid #fffdf9;
 }
 .mic-button image {
-  width: 48rpx;
-  height: 48rpx;
+  width: 44rpx;
+  height: 44rpx;
   filter: brightness(0) invert(1);
 }
-.mic-hint {
+.mic-float .mic-hint {
+  align-self: center;
+  margin-top: 4rpx;
+  padding: 4rpx 18rpx;
+  border-radius: 999rpx;
+  background: rgba(251, 243, 233, 0.82);
   font-size: 25rpx;
   color: #4a3628;
-  padding: 6rpx 18rpx;
-  border-radius: 30rpx;
-  background: #fbf3e9ed;
 }
 .mic-button:active {
   transform: scale(0.94);
@@ -434,7 +449,7 @@ image {
   min-width: 0;
 }
 
-/* 中登有谱：奶油 / 陶土主题，状态色按语义使用。 */
+/* 总算有谱：奶油 / 陶土主题，状态色按语义使用。 */
 .tag {
   background: #fbf3e9;
   color: #4a3628;
@@ -471,3 +486,29 @@ textarea {
   background: #fbf3e9;
   flex-shrink: 0;
 }
+
+.example-notice {
+  margin: 20rpx 0 26rpx;
+  padding: 18rpx 24rpx;
+  background: #fff2d8;
+  border-left: 8rpx solid #c96f3b;
+  border-radius: 12rpx;
+  color: #4a3628;
+  font-size: 26rpx;
+  line-height: 1.5;
+}
+.example-heading { font-size: 33rpx; font-weight: 700; }
+.example-stamp {
+  display: inline-block;
+  margin: 4rpx 6rpx;
+  padding: 2rpx 10rpx;
+  border-radius: 8rpx;
+  background: #f2c879;
+  color: #4a3628;
+  font-size: 24rpx;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.header-shortcut { display: inline-flex; align-items: center; gap: 8rpx; min-height: 64rpx; color: #c96f3b; font-size: 28rpx; font-weight: 600; white-space: nowrap; }
+.header-shortcut image { width: 32rpx; height: 32rpx; filter: brightness(0) saturate(100%) invert(52%) sepia(64%) saturate(622%) hue-rotate(337deg) brightness(90%); }

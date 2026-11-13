@@ -1,10 +1,10 @@
 {
-  "description": "中登有谱 · 把日子煮成喜欢的样子",
+  "description": "总算有谱 · 把日子煮成喜欢的样子",
   "miniprogramRoot": "miniprogram/",
   "cloudfunctionRoot": "cloudfunctions/",
   "compileType": "miniprogram",
   "appid": "wxa5eec1183b1b8723",
-  "projectname": "中登有谱",
+  "projectname": "总算有谱",
   "setting": {
     "es6": true,
     "enhance": true,
@@ -30,7 +30,7 @@
       "outputPath": ""
     }
   },
-  "libVersion": "trial",
+  "libVersion": "3.17.4",
   "simulatorPluginLibVersion": {},
   "packOptions": {
     "ignore": [],

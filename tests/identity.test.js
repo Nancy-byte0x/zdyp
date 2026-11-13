@@ -67,7 +67,9 @@ function load(name) {
         ? cloud
         : p === "crypto"
           ? crypto
-          : p === "./moderation"
+          : p === "./recipe-classification"
+            ? require("../cloudfunctions/"+name+"/recipe-classification")
+            : p === "./moderation"
             ? {
                 assertSafePublic: async () => {},
                 assess: async () => ({ status: "approved", id: "review" }),
@@ -167,23 +169,23 @@ const empty = () => ({
   assert.equal(r.pending, false);
   assert.ok(r.id);
   const id = r.id;
-  const firstPublishedAt = records.get("public_recipes/" + id).publishedAt;
+  const firstPublishedAt = records.get("zdyp_public_recipes/" + id).publishedAt;
   orderCalls.length = 0;
   await community({ action: "list", sort: "popular" });
   assert.deepEqual(orderCalls, [["collectionCount", "desc"], ["publishedAt", "desc"], ["_id", "desc"]]);
   orderCalls.length = 0;
   await community({ action: "list", sort: "latest" });
   assert.deepEqual(orderCalls, [["publishedAt", "desc"], ["_id", "desc"]]);
-  assert.equal(records.get("public_recipes/" + id).recipe.servings, 1);
-  assert.equal(records.get("public_recipes/" + id).recipe.ingredients[1].quantity, 0);
-  assert.equal(records.get("public_recipes/" + id).recipe.ingredients[1].isSeasoning, true);
-  assert.equal(records.get("public_recipes/" + id).author.nickname, "小陶");
+  assert.equal(records.get("zdyp_public_recipes/" + id).recipe.servings, 1);
+  assert.equal(records.get("zdyp_public_recipes/" + id).recipe.ingredients[1].quantity, 0);
+  assert.equal(records.get("zdyp_public_recipes/" + id).recipe.ingredients[1].isSeasoning, true);
+  assert.equal(records.get("zdyp_public_recipes/" + id).author.nickname, "小陶");
   console.log("✓ 发布作者从服务器资料读取，忽略伪造作者");
   assert.equal((await community({ action: "list" })).recipes.length, 1);
-  records.get("public_recipes/" + id).status = "pending";
+  records.get("zdyp_public_recipes/" + id).status = "pending";
   assert.ok((await community({ action: "get", id })).error);
   console.log("✓ 未审核分享链接不可读取");
-  records.get("public_recipes/" + id).status = "approved";
+  records.get("zdyp_public_recipes/" + id).status = "approved";
   openid = "bob";
   r = await community({ action: "get", id });
   assert.equal(r.recipe.author, "小陶");
@@ -199,7 +201,7 @@ const empty = () => ({
   assert((await community({ action: "collect", recipeId: id })).error);
   assert.equal((await community({ action: "get", id })).recipe.isOwner, true);
   await community({ action: "publish", recipe });
-  assert.equal(records.get("public_recipes/" + id).publishedAt, firstPublishedAt);
+  assert.equal(records.get("zdyp_public_recipes/" + id).publishedAt, firstPublishedAt);
   assert.equal(
     (await community({ action: "get", id })).recipe.collectionCount,
     1,
@@ -231,26 +233,26 @@ const empty = () => ({
   console.log("✓ 评论绑定真实作者，重试不重复，列表不泄露身份");
   assert.ok((await community({ ...comment, text: " " })).error);
   assert.ok((await community({ ...comment, text: "字".repeat(501) })).error);
-  records.get("public_recipes/" + id).status = "pending";
+  records.get("zdyp_public_recipes/" + id).status = "pending";
   assert.ok((await community({ ...comment, requestId: "retry-2" })).error);
   assert.ok((await community({ action: "comments", recipeId: id })).error);
   console.log("✓ 拒绝空评论、超长评论及非公开食谱评论访问");
   openid = "alice";
   assert.ok((await community({ action: "publish", recipe: { ...recipe, adapted: true } })).error);
-  records.get("public_recipes/" + id).status = "approved";
-  const account = records.get("kitchens/" + hash("alice"));
+  records.get("zdyp_public_recipes/" + id).status = "approved";
+  const account = records.get("zdyp_kitchens/" + hash("alice"));
   account.state.recipes = [{ ...recipe, servings: 1, author: "我的家常" }];
-  records.set("kitchens/" + hash("bob"), { state: { ...empty(), recipes: [{ ...recipe, id: "saved-copy", mine: true }] } });
-  const savedCopy = JSON.stringify(records.get("kitchens/" + hash("bob")));
+  records.set("zdyp_kitchens/" + hash("bob"), { state: { ...empty(), recipes: [{ ...recipe, id: "saved-copy", mine: true }] } });
+  const savedCopy = JSON.stringify(records.get("zdyp_kitchens/" + hash("bob")));
   const deletion = await kitchen({ action: "write", revision: account.revision, owner: hash("alice"), state: empty() });
   assert.ok(!deletion.error);
-  assert.equal(records.get("public_recipes/" + id).status, "withdrawn");
+  assert.equal(records.get("zdyp_public_recipes/" + id).status, "withdrawn");
   assert.equal((await community({ action: "list" })).recipes.length, 0);
   openid = "bob";
   assert.ok((await community({ action: "get", id })).error);
-  assert.equal(JSON.stringify(records.get("kitchens/" + hash("bob"))), savedCopy);
+  assert.equal(JSON.stringify(records.get("zdyp_kitchens/" + hash("bob"))), savedCopy);
   assert.equal((await community({ action: "sourceStatus", id })).status, "withdrawn");
-  records.get("public_recipes/" + id).withdrawnFrom = "rejected";
+  records.get("zdyp_public_recipes/" + id).withdrawnFrom = "rejected";
   assert.equal((await community({ action: "sourceStatus", id })).status, "restricted");
   console.log("✓ 删除原作同步撤下广场，不改动他人收藏副本");
   openid = "";

@@ -1,11 +1,14 @@
 <view class="page tab-page fridge-page">
-  <view wx:if="{{hasExamples}}" class="warning section" style="margin-bottom: 20px;">冰箱和个人食谱暂无记录，先看看示例，再添加吧～</view>
+  <view wx:if="{{hasExamples}}" class="example-notice">
+    <view class="example-heading">示例冰箱</view>
+    <view>添加第一条食材或食谱后，示例会自动隐藏。</view>
+  </view>
   <view class="row between">
     <view></view>
-    <view class="row gap" bindtap="shopping">
-      <image class="icon-small" src="/assets/bag.png" />
-      <text class="small">买菜清单<text wx:if="{{shopping}}"> · {{shopping}}</text>
-      </text>
+    <view class="header-shortcut" bindtap="shopping" aria-role="button">
+      <image src="/assets/bag-accent.png" mode="aspectFit" />
+      <text>买菜清单 · {{shoppingCount}} 种</text>
+      <text aria-hidden="true">→</text>
     </view>
   </view>
   <view class="row search">
@@ -34,7 +37,8 @@
           <view wx:for="{{chilled}}" wx:key="id" class="food-tile" data-id="{{item.id}}" bindtap="edit">
             <view wx:if="{{item.urgent}}" class="food-warning">超过一周</view>
             <image class="food-picture" src="{{item.art}}" mode="aspectFit" />
-            <view class="food-name">{{item.name}}<text wx:if="{{item.example}}" class="tag">示例</text></view>
+            <view class="food-name">{{item.name}}</view>
+            <view wx:if="{{item.example}}"><text class="example-stamp">示例</text></view>
             <view class="food-amount">{{item.quantity}} {{item.unit}}</view>
             <view class="stored-date {{item.urgent?'warn':''}}">{{item.status}}</view>
           </view>
@@ -54,7 +58,8 @@
           <view wx:for="{{frozen}}" wx:key="id" class="food-tile" data-id="{{item.id}}" bindtap="edit">
             <view wx:if="{{item.urgent}}" class="food-warning">超过一周</view>
             <image class="food-picture" src="{{item.art}}" mode="aspectFit" />
-            <view class="food-name">{{item.name}}<text wx:if="{{item.example}}" class="tag">示例</text></view>
+            <view class="food-name">{{item.name}}</view>
+            <view wx:if="{{item.example}}"><text class="example-stamp">示例</text></view>
             <view class="food-amount">{{item.quantity}} {{item.unit}}</view>
             <view class="stored-date {{item.urgent?'warn':''}}">{{item.status}}</view>
           </view>

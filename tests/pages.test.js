@@ -147,11 +147,14 @@ test("人数可编辑，标签仅从已有选项添加，步骤输入不刷新�
   editor.field(e({ field: "servings" }, "3"));
   assert.equal(editor.data.servings, "3");
   editor.useTag(e({ tag: "不存在的自定义标签" }));
-  assert.equal(editor.data.tags, "");
-  editor.useTag(e({ tag: "快手菜" }));
-  assert.deepEqual(editor.data.selectedTags, ["快手菜"]);
-  editor.removeTag(e({ tag: "快手菜" }));
-  assert.equal(editor.data.tags, "");
+  assert.deepEqual(editor.data.selectedTags,["快手菜","新手友好"]);
+  editor.removeTag(e({tag:"快手菜"}));
+  editor.recommendTags();
+  assert.deepEqual(editor.data.selectedTags,["新手友好"]);
+  editor.useTag(e({tag:"快手菜"}));
+  editor.useTag(e({tag:"清蒸"}));
+  editor.field(e({field:"minutes"}),"21");
+  assert.deepEqual(editor.data.selectedTags,["新手友好","清蒸"]);
   const originalSet = editor.setData;
   let updates = 0;
   editor.setData = function (v) { updates++; originalSet.call(this, v); };
@@ -287,6 +290,38 @@ test("新食谱默认一份，调料只填名称即可保存且不影响热量",
   const detail = page("recipe", { id: saved.id });
   assert.equal(detail.data.seasoningNeeds[0].unit, "适量");
   assert(!detail.data.needs.some((i) => i.name === "盐"));
+});
+test("已发布原作编辑后更新同一发布记录，详情不重复提交", async () => {
+  const api=require("../miniprogram/utils/community"), previous=api.publish;
+  let calls=0;
+  try {
+    const original=store.recipe("r1");
+    store.saveRecipe({...original, sharedId:"publication-test",mine:true,example:false});
+    api.publish=async r=>{ calls++;assert.equal(r.id,"r1");assert.equal(r.sharedId,"publication-test");assert.equal(r.title,"同步新菜名");return {id:"publication-test",reviewStatus:"pending",pending:true}; };
+    const ed=page("editor",{id:"r1"});
+    ed.setData({title:"同步新菜名"});
+    await ed.save();
+    const saved=store.recipe("r1");
+    assert.equal(saved.title,"同步新菜名");assert.equal(saved.reviewStatus,"pending");
+    const detail=page("recipe",{id:"r1"});detail.publish();
+    assert.equal(calls,1);
+  } finally { api.publish=previous; }
+});
+test("主料去重计数，适量辅料按库存采购，有量调料只作备忘", () => {
+  const r={...store.recipe("r1"),id:"role-shopping-test",title:"测试炒菜",example:false,mine:true,servings:1,ingredients:[
+    {name:"测试主料",role:"main",quantity:2,unit:"g"},{name:"测试主料",role:"main",quantity:3,unit:"g"},
+    {name:"测试辅料",role:"extra",quantity:0,unit:"适量"},{name:"测试调料",role:"seasoning",quantity:2,unit:"勺"}]};
+  store.saveRecipe(r);
+  const detail=page("recipe",{id:r.id});
+  assert.equal(detail.data.mainCount,1);
+  assert.equal(page("recipes").data.items.find(i=>i.id===r.id).mainCount,1);
+  detail.start();detail.buy();
+  const shopping=page("shopping");
+  assert(shopping.data.items.some(i=>i.name==="测试辅料" && i.unit==="适量"));
+  assert(!shopping.data.items.some(i=>i.name==="测试调料"));
+  assert(shopping.data.seasoningReminder.includes("测试调料"));
+  const d=require("../miniprogram/utils/domain");
+  assert(d.shoppingNeeds([{recipe:r,servings:2}],[{name:"测试辅料",quantity:2,unit:"g"}]).needs.find(i=>i.name==="测试辅料").enough);
 });
 (async () => {
   for (const [title, fn] of pendingTests) await runTest(title, fn);

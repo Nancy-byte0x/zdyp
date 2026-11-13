@@ -1,1 +1,16 @@
 /* Shared styles in app.wxss */
+.menu-finish {width:100%!important;margin-top:20rpx;padding:18rpx 20rpx;font-size:29rpx;border-radius:18rpx;}
+.menu-completed {margin-top:18rpx;padding:18rpx 20rpx;border-radius:16rpx;background:#fbe5d4;color:#914b27;font-size:27rpx;}
+
+.menu-actions{display:flex;flex-wrap:wrap;gap:8rpx 24rpx;align-items:center;}
+.menu-actions button.link{width:auto!important;margin:0;font-size:26rpx;}
+.menu-servings{display:flex;align-items:center;gap:8rpx;flex-shrink:0;border:1rpx solid #e8a87c66;border-radius:14rpx;padding:4rpx;}
+.menu-servings button{width:48rpx!important;min-width:48rpx;height:56rpx;line-height:56rpx;margin:0;padding:0;color:#c96f3b;}
+.menu-servings text{font-size:26rpx;min-width:78rpx;text-align:center;}
+.menu-picker-row .grow{min-width:0;overflow-wrap:break-word;}
+.menu-detail-sheet{padding-bottom:calc(28rpx + env(safe-area-inset-bottom));}
+.menu-detail-list{max-height:46vh;margin:20rpx 0;}
+.menu-detail-row{display:flex;align-items:center;gap:20rpx;padding:24rpx 0;border-bottom:1rpx solid #e8a87c44;}
+.menu-portion{font-size:28rpx;color:#c96f3b;flex-shrink:0;}
+.menu-detail-actions{display:flex;gap:16rpx;margin-top:20rpx;}
+.menu-detail-actions .btn{flex:1;width:auto!important;font-size:28rpx;}

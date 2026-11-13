@@ -35,6 +35,8 @@ Page({
     selectedTags: [],
     foodType: "",
     availableTags: [],
+    sideGroups:[{id:"extra",name:"辅料"},{id:"seasoning",name:"调料"}],
+    sideUnits:["适量","g","勺"],
     ingredients: [{ name: "", quantity: "", unit: "g" }],
     stepsText: "",
     stepRows: [],
@@ -47,6 +49,7 @@ Page({
     fromPlaza: false,
   },
   onLoad(q) {
+    this.editorHeight = wx.getWindowInfo && wx.getWindowInfo().windowHeight;
     this.autoVoice = q.voice === "1";
     this.setData({
       foodNames: [
@@ -74,6 +77,7 @@ Page({
           calories: r.calories || "",
           servings: r.servings,
           difficulty: r.difficulty,
+          dismissedAutoTags: r.dismissedAutoTags || [],
           tags: r.tags.join("，"),
           ingredients: r.ingredients.map((i) => ({ ...i })),
           stepsText: r.steps.join("\n"),
@@ -132,7 +136,7 @@ Page({
     });
   },
   applyParsed(parsed) {
-    const update = { ingredients: parsed.ingredients.length ? parsed.ingredients : this.data.ingredients };
+    const update = { hasParsed: true, ingredients: parsed.ingredients.length ? parsed.ingredients : this.data.ingredients };
     if (this.data.mode === "recipe") update.ingredients = [...update.ingredients, ...seasonings.detect((parsed.steps || []).join("。"), update.ingredients)];
     if (parsed.title) update.title = parsed.title;
     if (parsed.steps && parsed.steps.length) {
@@ -151,21 +155,16 @@ Page({
     ui.toast("已整理，请核对再保存");
   },
   recommendTags() {
-    const selectedTags = this.data.tags.split(/[，,、]/).map((t) => t.trim()).filter((t) => t && !require("../../utils/food-type").labels.includes(t));
-    const estimate = this.data.estimate;
+    const library = require("../../utils/tags");
+    const matches = library.recommend(this.data);
+    const dismissed = this.data.dismissedAutoTags || [];
+    const manual = this.data.tags.split(/[，,、]/).map(t=>t.trim()).filter(t=>t &&
+      !library.autoNames.includes(t) && !require("../../utils/food-type").labels.includes(t));
+    const selectedTags = [...new Set([...matches.filter(t=>!dismissed.includes(t)), ...manual])];
     this.setData({
-      selectedTags,
+      tags:selectedTags.join("，"), selectedTags,
       foodType: require("../../utils/food-type").classify(this.data),
-      availableTags: require("../../utils/tags").available().filter((t) => !selectedTags.includes(t)),
-      suggestedTags: require("../../utils/tags").recommend({
-        ...this.data,
-        calories:
-          this.data.calorieMode === "auto"
-            ? estimate.calories
-            : this.data.calories,
-        calorieComplete:
-          this.data.calorieMode === "auto" ? estimate.complete : true,
-      }),
+      availableTags: library.available().filter(t=>!selectedTags.includes(t) && (!library.autoNames.includes(t) || matches.includes(t))),
     });
   },
   useTag(e) {
@@ -176,26 +175,35 @@ Page({
     const tag = e.currentTarget.dataset.tag;
     if (list.includes(tag) || !require("../../utils/tags").available().includes(tag)) return;
     if (list.length >= 8) return ui.toast("最多8个标签");
-    this.setData({ tags: [...list, tag].join("，") });
+    this.setData({ tags: [...list, tag].join("，"), dismissedAutoTags:(this.data.dismissedAutoTags || []).filter(t=>t!==tag) });
     this.recommendTags();
   },
   removeTag(e) {
-    this.setData({ tags: this.data.selectedTags.filter((t) => t !== e.currentTarget.dataset.tag).join("，") });
+    const tag=e.currentTarget.dataset.tag;
+    const dismissed=new Set(this.data.dismissedAutoTags || []);
+    if(require("../../utils/tags").autoNames.includes(tag)) dismissed.add(tag);
+    this.setData({ tags: this.data.selectedTags.filter(t=>t!==tag).join("，"), dismissedAutoTags:[...dismissed] });
     this.recommendTags();
   },
-  textBlur() {
-    this.setData({ stepRows: this.data.stepRows, stepsText: this.data.stepsText, raw: this.data.raw, note: this.data.note });
+  textBlur(e) {
+    if (e && e.currentTarget.dataset.field === "raw" && !this.data.hasParsed &&
+        this.data.raw.trim() && !this.data.title && !this.data.stepsText &&
+        !this.data.ingredients.some(i => i.name)) {
+      this.parse();
+    }
+    const field = e && e.currentTarget.dataset.field;
+    if (field === "raw" || field === "note") this.setData({ [field]: this.data[field] });
     this.updateEstimate();
   },
   detectSeasonings() {
     const added = seasonings.detect(this.data.stepsText, this.data.ingredients);
     this.setData({ ingredients: [...this.data.ingredients, ...added] });
     this.updateEstimate();
-    if (added.length) ui.toast("已提取调料，请核对名称并补充用量");
+    if (added.length) ui.toast("已提取辅料和调料，请核对");
   },
   updateEstimate() {
     this.setData({
-      ingredients: this.data.ingredients.map((i) => ({ ...i, isSeasoning: seasonings.isSeasoning(i), unitHint: nutrition.unitHint(i) || i.conversionNote || "" })),
+      ingredients: this.data.ingredients.map((i) => ({ ...i, role:seasonings.role(i), isSeasoning: seasonings.isSeasoning(i), unit: this.data.mode==="recipe" && seasonings.isSeasoning(i) && !i.role && !Number(i.quantity) ? "适量" : i.unit, unitHint: nutrition.unitHint(i) || i.conversionNote || "" })),
       estimate: nutrition.estimate(this.data.ingredients, this.data.servings, this.data.stepsText),
     });
     this.recommendTags();
@@ -232,7 +240,7 @@ Page({
       const cover = await media.pick(e.currentTarget.dataset.source);
       if (cover) {
         this.setData(cover);
-        if (cover.pending) ui.toast("照片已存本机，联网后上传");
+        if (cover.pending) ui.toast((cover.uploadReason || "照片已保留") + "，保存时重试");
       }
     } catch (error) {
       if (!/cancel/.test(error.errMsg || error.message || ""))
@@ -242,12 +250,12 @@ Page({
     }
   },
   refreshStepImages() {
-    this.setData({
-      stepRows: this.data.stepRows.map((row) => ({
-        ...row,
-        coverSrc: row.coverFile || row.coverLocal ? media.src(row) : "",
-      })),
+    const changes = {};
+    this.data.stepRows.forEach((row, i) => {
+      const src = row.coverFile || row.coverLocal ? media.src(row) : "";
+      if (src !== (row.coverSrc || "")) changes["stepRows["+i+"].coverSrc"] = src;
     });
+    if (Object.keys(changes).length) this.setData(changes);
   },
   selectStep(e) {
     this.setData({ activeStep: e.currentTarget.dataset.key, expandAll: false });
@@ -272,6 +280,37 @@ Page({
         expandAll: false,
       });
     else this.addStep();
+  },
+  focusStepInput(e) {
+    this.stepFocus = e.currentTarget.dataset.key;
+    this.stepKeyboard(e);
+  },
+  stepKeyboard(e) {
+    const {key, index} = e.currentTarget.dataset;
+    if (this.stepFocus !== key || e.detail.height == null) return;
+    const height = Math.max(0, Number(e.detail.height) || 0);
+    this.setData({stepKeyboardHeight: height}, () => {
+      if (!height || this.stepFocus !== key) return;
+      const q = this.createSelectorQuery();
+      q.select("#step-input-"+index).boundingClientRect();
+      q.selectViewport().scrollOffset();
+      q.exec(([rect, scroll]) => {
+        if (!rect || !scroll || this.stepFocus !== key || this.data.stepKeyboardHeight !== height) return;
+        const bottom = (this.editorHeight || wx.getSystemInfoSync().windowHeight) - height - 16;
+        const delta = rect.top < 12 ? rect.top - 12 : Math.min(Math.max(0, rect.bottom-bottom), rect.top-12);
+        if (Math.abs(delta)>1) wx.pageScrollTo({scrollTop: Math.max(0, scroll.scrollTop+delta), duration: 0});
+      });
+    });
+  },
+  blurStepInput(e) {
+    if (this.stepFocus === e.currentTarget.dataset.key) {
+      this.stepFocus = null;
+      this.setData({stepKeyboardHeight: 0});
+    }
+    this.stepText(e);
+    const i = this.data.stepRows.findIndex(row => row.key === e.currentTarget.dataset.key);
+    if (i >= 0) this.setData({["stepRows["+i+"].text"]: this.data.stepRows[i].text, stepsText: this.data.stepsText});
+    this.updateEstimate();
   },
   stepText(e) {
     const rows = this.data.stepRows.map((row) =>
@@ -350,7 +389,16 @@ Page({
     if (["servings", "stepsText"].includes(e.currentTarget.dataset.field)) this.updateEstimate();
     else this.recommendTags();
   },
+  sideUnit(e) {
+    const index=e.currentTarget.dataset.index, unit=this.data.sideUnits[Number(e.detail.value)];
+    this.setData({["ingredients["+index+"].unit"]:unit,["ingredients["+index+"].quantity"]:unit==="适量"?"":this.data.ingredients[index].quantity || ""});
+    this.updateEstimate();
+  },
   ingredient(e) {
+    const {index,field}=e.currentTarget.dataset, row=this.data.ingredients[index];
+    if(field==="unit")this.setData({["ingredients["+index+"].explicitUnit"]:true});
+    if(field==="name" && !row.explicitUnit && !this.original && (this.data.mode==="fridge" || !row.isSeasoning))
+      this.setData({["ingredients["+index+"].unit"]:d.foodUnit(e.detail.value,"")||"g"});
     this.setData({
       ["ingredients[" +
       e.currentTarget.dataset.index +
@@ -369,7 +417,7 @@ Page({
     this.setData({
       ingredients: [
         ...this.data.ingredients,
-        { name: "", quantity: "", unit: "g", isSeasoning: !!(e && e.currentTarget.dataset.seasoning) },
+        { name:"",quantity:"",role:e && e.currentTarget.dataset.role || "main", unit:e && e.currentTarget.dataset.role ? "适量":"g" },
       ],
     });
     this.updateEstimate();
@@ -438,8 +486,9 @@ Page({
     const state = this.data;
     const ingredients = state.ingredients.map((i) => ({
       name: i.name.trim(),
-      quantity: state.mode === "recipe" && seasonings.isSeasoning(i) ? 0 : Number(i.quantity),
-      unit: state.mode === "recipe" && seasonings.isSeasoning(i) ? "适量" : i.unit.trim(),
+      role:seasonings.role(i),
+      quantity: i.unit==="适量" ? 0 : Number(i.quantity),
+      unit: state.mode === "recipe" && seasonings.isSeasoning(i) && (i.unit==="适量" || (!i.role && !i.quantity)) ? "适量" : d.foodUnit(i.name,i.unit.trim()),
       nutritionId: i.nutritionId || "",
       grams: Number(i.grams) || 0,
       isSeasoning: seasonings.isSeasoning(i),
@@ -448,7 +497,7 @@ Page({
       !ingredients.length ||
       ingredients.some(
         (i) =>
-          !i.name || !Number.isFinite(i.quantity) || (i.quantity <= 0 && !(state.mode === "recipe" && i.isSeasoning && i.quantity === 0)) || !i.unit,
+          !i.name || !Number.isFinite(i.quantity) || (i.quantity <= 0 && !(state.mode === "recipe" && i.isSeasoning && i.unit==="适量" && i.quantity === 0)) || !i.unit,
       )
     )
       return ui.toast("请补齐每种食材的名称、数量和单位");
@@ -464,7 +513,7 @@ Page({
         s.addInventory(
           ingredients.map((i) => ({
             ...i,
-            category: (nutrition.match(i.name) || {}).category || "其他",
+            category: nutrition.category(i.name,(nutrition.match(i.name) || {}).category || "其他"),
             storedOn: state.storedOn,
             zone: state.zone,
           })),
@@ -476,8 +525,6 @@ Page({
       }
       return;
     }
-    if (config.cloudEnv && state.coverLocal && !state.coverFile)
-      return ui.toast("封面尚未上传成功，请联网后重新选择");
     const steps = state.stepsText
       .split(/\n+/)
       .map((x) => x.trim())
@@ -512,6 +559,15 @@ Page({
     const autoCalories = state.calorieMode === "auto" || state.calories === "";
     this.setData({ saving: true });
     try {
+      let coverFile = state.coverFile;
+      if (config.cloudEnv && state.coverLocal && !coverFile) {
+        try {
+          coverFile = await media.upload(state.coverLocal);
+        } catch (error) {
+          throw Error("封面：" + media.photoError(error) + "。照片已保留，可再次保存");
+        }
+        this.setData({coverFile, coverLocal: "", coverSrc: media.src({coverFile})});
+      }
       const draft = {
         ...this.original,
         id: this.recipeId,
@@ -526,15 +582,15 @@ Page({
           autoCalories
             ? nutrition.estimate(ingredients, state.servings, state.stepsText).complete
             : true,
-        coverFile: state.coverFile,
-        coverLocal: state.coverFile ? "" : state.coverLocal,
+        coverFile,
+        coverLocal: coverFile ? "" : state.coverLocal,
         servings: Number(state.servings),
         difficulty: state.difficulty,
+        dismissedAutoTags: state.dismissedAutoTags || [],
         tags: state.tags
           .split(/[，,、]/)
           .map((t) => t.trim())
-          .filter(Boolean)
-          .slice(0, 8),
+          .filter(Boolean),
         ingredients,
         steps: rows.map((row) => row.text.trim()),
         stepImages: rows.map((row) => ({
@@ -544,15 +600,25 @@ Page({
         note: state.note,
         art: (this.original && this.original.art) || "rice",
       };
-      draft.tags = require("../../utils/food-type").tags(draft).slice(0, 8);
+      draft.tags = require("../../utils/food-type").tags(draft);
+      if(draft.tags.length>8) throw Error("最多保存8个标签（含荤素），请取消部分标签");
       if (config.cloudEnv) {
-        const check = await require("../../utils/community").checkRecipe(draft);
-        draft.reviewStatus = check.status;
-        draft.reviewId = check.id;
+        const community = require("../../utils/community");
+        if (draft.sharedId && !draft.originAuthor && !draft.adapted && !draft.publicId && !draft.example) {
+          // Publish performs the safety check and updates the same author/source record.
+          const result = await community.publish(draft);
+          draft.sharedId = result.id;
+          draft.reviewStatus = result.reviewStatus;
+          delete draft.reviewId; // The previous review belongs to the previous content.
+        } else {
+          const check = await community.checkRecipe(draft);
+          draft.reviewStatus = check.status;
+          draft.reviewId = check.id;
+        }
       }
       const id = s.saveRecipe(draft);
       if (draft.reviewStatus === "pending")
-        ui.toast("已保存，内容待管理员审核");
+        ui.toast(draft.sharedId ? "修改已提交广场审核" : "已保存，内容待管理员审核");
       if (draft.reviewStatus === "rejected")
         ui.toast("已保存为私人记录，审核未通过，不能公开");
       wx.redirectTo({ url: "/pages/recipe/recipe?id=" + id });

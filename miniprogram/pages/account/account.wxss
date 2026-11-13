@@ -66,3 +66,5 @@ button.avatar-button {
   line-height: 0;
   flex-shrink: 0;
 }
+
+button.personal-row { width: 100% !important; margin: 0; padding: 24rpx 0 !important; background: transparent; font: inherit; color: inherit; text-align: left; border-radius: 0; }

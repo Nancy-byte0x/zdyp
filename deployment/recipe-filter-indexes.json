@@ -1,0 +1,164 @@
+{
+  "zdyp_public_recipes": [
+    {
+      "name": "status_publishedAt_id",
+      "key": {
+        "status": 1,
+        "publishedAt": -1,
+        "_id": -1
+      }
+    },
+    {
+      "name": "status_collectionCount_publishedAt_id",
+      "key": {
+        "status": 1,
+        "collectionCount": -1,
+        "publishedAt": -1,
+        "_id": -1
+      }
+    },
+    {
+      "name": "filter_0010",
+      "key": {
+        "status": 1,
+        "recipe.calories": 1,
+        "publishedAt": -1,
+        "_id": -1
+      }
+    },
+    {
+      "name": "filter_0011",
+      "key": {
+        "status": 1,
+        "recipe.calories": 1,
+        "collectionCount": -1,
+        "publishedAt": -1,
+        "_id": -1
+      }
+    },
+    {
+      "name": "filter_0100",
+      "key": {
+        "status": 1,
+        "recipe.classification.taste": 1,
+        "publishedAt": -1,
+        "_id": -1
+      }
+    },
+    {
+      "name": "filter_0101",
+      "key": {
+        "status": 1,
+        "recipe.classification.taste": 1,
+        "collectionCount": -1,
+        "publishedAt": -1,
+        "_id": -1
+      }
+    },
+    {
+      "name": "filter_0110",
+      "key": {
+        "status": 1,
+        "recipe.classification.taste": 1,
+        "recipe.calories": 1,
+        "publishedAt": -1,
+        "_id": -1
+      }
+    },
+    {
+      "name": "filter_0111",
+      "key": {
+        "status": 1,
+        "recipe.classification.taste": 1,
+        "recipe.calories": 1,
+        "collectionCount": -1,
+        "publishedAt": -1,
+        "_id": -1
+      }
+    },
+    {
+      "name": "filter_1000",
+      "key": {
+        "status": 1,
+        "recipe.classification.foodType": 1,
+        "publishedAt": -1,
+        "_id": -1
+      }
+    },
+    {
+      "name": "filter_1001",
+      "key": {
+        "status": 1,
+        "recipe.classification.foodType": 1,
+        "collectionCount": -1,
+        "publishedAt": -1,
+        "_id": -1
+      }
+    },
+    {
+      "name": "filter_1010",
+      "key": {
+        "status": 1,
+        "recipe.classification.foodType": 1,
+        "recipe.calories": 1,
+        "publishedAt": -1,
+        "_id": -1
+      }
+    },
+    {
+      "name": "filter_1011",
+      "key": {
+        "status": 1,
+        "recipe.classification.foodType": 1,
+        "recipe.calories": 1,
+        "collectionCount": -1,
+        "publishedAt": -1,
+        "_id": -1
+      }
+    },
+    {
+      "name": "filter_1100",
+      "key": {
+        "status": 1,
+        "recipe.classification.foodType": 1,
+        "recipe.classification.taste": 1,
+        "publishedAt": -1,
+        "_id": -1
+      }
+    },
+    {
+      "name": "filter_1101",
+      "key": {
+        "status": 1,
+        "recipe.classification.foodType": 1,
+        "recipe.classification.taste": 1,
+        "collectionCount": -1,
+        "publishedAt": -1,
+        "_id": -1
+      }
+    },
+    {
+      "name": "filter_1110",
+      "key": {
+        "status": 1,
+        "recipe.classification.foodType": 1,
+        "recipe.classification.taste": 1,
+        "recipe.calories": 1,
+        "publishedAt": -1,
+        "_id": -1
+      }
+    },
+    {
+      "name": "filter_1111",
+      "key": {
+        "status": 1,
+        "recipe.classification.foodType": 1,
+        "recipe.classification.taste": 1,
+        "recipe.calories": 1,
+        "collectionCount": -1,
+        "publishedAt": -1,
+        "_id": -1
+      }
+    }
+  ]
+}

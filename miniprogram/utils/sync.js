@@ -49,12 +49,12 @@ async function privateAccess() {
   // The server creates only a non-sensitive probe before any personal state is uploaded.
   try {
     const r = await require("./cloud").database()
-      .collection("kitchens")
+      .collection("zdyp_kitchens")
       .doc("_privacy_probe")
       .get();
     if (r && r.data)
       throw Object.assign(
-        Error("请把 kitchens 数据库权限设为“所有用户不可读写”，再点击同步。"),
+        Error("请把 zdyp_kitchens 数据库权限设为“所有用户不可读写”，再点击同步。"),
         { unsafe: true },
       );
   } catch (e) {
@@ -68,8 +68,7 @@ async function privateAccess() {
 async function run(choice) {
   again = false;
   setStatus("syncing", "正在同步");
-  const remote = await call("read");
-  await privateAccess();
+  const [remote] = await Promise.all([call("read"), privateAccess()]);
   let m = meta();
   const binding = wx.getStorageSync(META + ".owner");
   if (!m.owner && binding) m.owner = binding;
@@ -151,7 +150,7 @@ function sync(choice) {
     again = true;
     return flight;
   }
-  if (wx.showLoading) wx.showLoading({ title: "加载中", mask: true });
+  if (wx.showLoading) wx.showLoading({ title: "加载中", mask: false });
   flight = run(choice)
     .catch((e) => {
       setStatus("error", e.message || "同步未完成，改动已保存在本机");
@@ -220,7 +219,13 @@ async function catalog() {
   if (!config.cloudEnv) return;
   try {
     const res = await call("foods");
+    if(Array.isArray(res.countUnits)) {
+      require("./domain").setCountRules(res.countUnits);
+      wx.setStorageSync(config.storageKey("food.countUnits.v1"),res.countUnits);
+    }
     require("./nutrition").set(res.items);
+    if(res.meatVisuals)require("./nutrition").setMeatVisuals(res.meatVisuals);
+    if(res.produceVisuals)require("./nutrition").setVisuals(res.produceVisuals);
     store().notify();
   } catch (e) {
     /* Keep the sourced, bundled catalogue available offline. */

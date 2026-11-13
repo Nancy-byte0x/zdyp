@@ -1,0 +1,16 @@
+<view wx:if="{{moreFiltersOpen}}" class="filter-overlay" bindtap="closeFilters" catchtouchmove="stopFilterTap">
+  <view class="filter-dialog" catchtap="stopFilterTap">
+    <view class="sheet-handle"/><view class="filter-dialog-header"><text>全部筛选</text><button class="filter-close" bindtap="closeFilters" aria-label="关闭筛选">×</button></view>
+    <scroll-view scroll-y="{{true}}" class="filter-dialog-body">
+      <view wx:for="{{filterGroups}}" wx:for-item="group" wx:key="id" class="dialog-filter-group">
+        <view class="filter-group-name">{{group.name}}</view>
+        <view class="dialog-filter-options">
+          <view class="chip {{!draftFilters[group.id]?'active':''}}" data-group="{{group.id}}" data-value="" bindtap="filter">全部</view>
+          <view wx:for="{{group.options}}" wx:key="id" class="chip {{draftFilters[group.id]===item.id?'active':''}}" data-group="{{group.id}}" data-value="{{item.id}}" bindtap="filter">{{item.name}}</view>
+        </view>
+      </view>
+    </scroll-view>
+    <view class="filter-actions"><button class="btn btn-outline" bindtap="resetDraft">重置</button><button class="btn" bindtap="applyDraft">查看食谱</button></view>
+  </view>
+</view>
+

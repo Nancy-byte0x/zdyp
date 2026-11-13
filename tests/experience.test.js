@@ -12,15 +12,17 @@ let recommended = tags.recommend({
   calories: 0,
   calorieComplete: false,
 });
-assert(recommended.includes("清蒸"));
+assert.deepStrictEqual(recommended, ["快手菜","新手友好","少食材"]);
+assert(tags.recommend({minutes:20}).includes("快手菜"));
+assert(!tags.recommend({minutes:21}).includes("快手菜"));
 assert(!recommended.includes("一人食"));
 assert(!recommended.includes("轻食"));
 console.log("✓ 标签依食材与做法推荐，热量不完整不误标轻食");
-const mains = Array.from({ length: 5 }, (_, i) => ({ name: "主料" + i }));
-assert(tags.recommend({ ingredients: [...mains, { name: "盐" }, { name: "自制调料", isSeasoning: true }, { name: " " }] }).includes("少食材"));
-assert(!tags.recommend({ ingredients: [...mains, { name: "第六种主料" }] }).includes("少食材"));
+const mains = Array.from({ length: 3 }, (_, i) => ({ name: "主料" + i }));
+assert(tags.recommend({ ingredients: [...mains, mains[0], { name:"蒜",role:"extra" }, { name: "盐" }, { name: "自制调料", isSeasoning: true }, { name: " " }] }).includes("少食材"));
+assert(!tags.recommend({ ingredients: [...mains, { name: "第四种主料" }] }).includes("少食材"));
 assert(!tags.recommend({ ingredients: [{ name: "盐" }, { name: "白糖" }] }).includes("少食材"));
-console.log("✓ 一人食停用；少食材仅计主料，验证5/6种边界和纯调料场景");
+console.log("✓ 一人食停用；少食材仅计主料，验证3/4种边界和纯调料场景");
 let total = 0;
 for (const file of fs.readdirSync(
   path.join(__dirname, "../miniprogram/assets"),
@@ -86,8 +88,12 @@ vm.runInNewContext(
     Page: (p) => (plaza = p),
     require: (p) =>
       p.endsWith("/store")
-        ? { read: () => ({ recipes: [] }), isCollected: () => false }
-        : p.endsWith("/media")
+        ? { read: () => ({ recipes: [], inventory: [] }), isCollected: () => false }
+        : p.endsWith("/recipe-search")
+          ? require("../miniprogram/utils/recipe-search")
+          : p.endsWith("/recipe-filters")
+          ? require("../miniprogram/utils/recipe-filters")
+          : p.endsWith("/media")
           ? { view: (r) => r }
           : {},
     wx: {},
@@ -95,19 +101,21 @@ vm.runInNewContext(
 );
 const page = {
   ...plaza,
-  data: { ...plaza.data, query: "小陶", selectedTag: "快手菜" },
+  data: { ...plaza.data, query: "小陶", selectedFilters: {taste:"hot"} },
   all: [
-    { id: "1", title: "蒸蛋", author: "小陶", tags: ["快手菜"] },
+    { id: "1", title: "蒸蛋", author: "小陶", ingredients:[{name:"辣椒",quantity:1,unit:"g"}], tags: ["快手菜"] },
     { id: "2", title: "炖汤", author: "小陶", tags: ["汤羹"] },
-    { id: "3", title: "煎蛋", author: "小乙", tags: ["快手菜"] },
+    { id: "3", title: "煎蛋", author: "小乙", ingredients:[{name:"辣椒",quantity:1,unit:"g"}], tags: ["快手菜"] },
   ],
   setData(u) {
     Object.assign(this.data, u);
   },
 };
-page.filter();
+page.limit=12;
+page.indexRows();
+page.renderRows();
 assert.deepEqual(
   page.data.items.map((r) => r.id),
   ["1"],
 );
-console.log("✓ 广场昵称与标签组合筛选准确");
+console.log("✓ 广场昵称与系统辣味组合筛选准确");

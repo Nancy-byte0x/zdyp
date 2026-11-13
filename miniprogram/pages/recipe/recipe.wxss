@@ -122,3 +122,21 @@
 .image-retry { margin-top: 12rpx; color: #c96f3b; }
 
 .seasoning-summary { margin-top: 24rpx; padding-top: 16rpx; border-top: 1rpx dashed #e8a87c55; }
+
+.detail-tags{display:flex;flex-wrap:wrap;gap:12rpx;margin:20rpx 0 26rpx;}
+.detail-tags .tag{margin:0;padding:8rpx 18rpx;border:1rpx solid #e8a87c88;background:#fbe5d4;color:#914b27;border-radius:28rpx;font-size:26rpx;line-height:1.4;}
+.ingredient-card{padding:24rpx;background:#fffdf9;border:1rpx solid #e8a87c77;border-radius:22rpx;margin-top:22rpx;box-shadow:0 4rpx 14rpx #4a362808;}
+.ingredient-card>.servings-label,.ingredient-card .servings-row>.servings-label{font-weight:600;font-size:30rpx;}
+.ingredient-card .list-row:last-child{border-bottom:0;}
+button.publish-link.is-published[disabled]{background:transparent;color:#9b8570;opacity:1;border:0;border-radius:0;padding:12rpx 0;}
+
+.cook-actions {
+  gap: 24rpx;
+  margin-bottom: 20rpx;
+}
+.cook-actions > .btn {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 22rpx 12rpx;
+}

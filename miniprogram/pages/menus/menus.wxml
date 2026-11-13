@@ -1,17 +1,21 @@
 <view class="page">
-  <view class="title">菜单搭配，批量买菜</view>
-  <view class="subtitle">冰箱里有什么，还需要买什么</view>
+  <view class="title">{{showForm?(editingId?'编辑菜单':'搭配一份菜单'):'我的菜单'}}</view>
+  <view class="subtitle">{{showForm?'选几道菜，安排这一餐的份量':'搭配、买菜，再认真做一顿饭'}}</view>
   <view wx:if="{{!showForm}}">
     <view class="panel section" wx:for="{{plans}}" wx:key="id">
       <view class="row between">
         <view class="section-title">{{item.name}}</view>
         <text class="small muted">{{item.date}}</text>
       </view>
-      <view class="note section">{{item.titles||'食谱已移除，请重新搭配菜单'}}</view>
-      <view class="row between">
+      <view class="note section" data-id="{{item.id}}" bindtap="view">{{item.titles||'食谱已移除，请重新搭配菜单'}}</view>
+      <view class="menu-actions">
+        <button class="link" data-id="{{item.id}}" bindtap="view">查看详情</button>
+        <button class="link" data-id="{{item.id}}" bindtap="edit">编辑</button>
         <button class="link" data-id="{{item.id}}" bindtap="buy">合并计算采购 →</button>
         <button class="link danger" data-id="{{item.id}}" bindtap="remove">删除</button>
       </view>
+      <view wx:if="{{item.completedAt}}" class="menu-completed">✓ 本餐已完成，食材已扣减</view>
+      <button wx:else="" class="btn menu-finish" data-id="{{item.id}}" bindtap="finish" disabled="{{!!confirmingId}}">确认完成 · 消耗本餐食材</button>
     </view>
     <view class="empty" wx:if="{{!plans.length}}">
 <image src="/assets/table.png" mode="aspectFit"/>给一顿饭，留一点计划。</view>
@@ -35,24 +39,44 @@
       </picker>
     </view>
     <view class="section-title section">从我的食谱里选几道</view>
-    <view class="note">采购按各食谱默认份数合并；可先编辑食谱份数。</view>
+    <view class="note">每道菜可单独调整人份，买菜和完成制作都按这里的份量计算。</view>
+    <view wx:if="{{editingCompleted}}" class="note section">这份菜单已完成，制作记录按完成当时的配方保存。</view>
     <view
       wx:for="{{recipes}}"
       wx:key="id"
-      class="row gap list-row"
+      class="row gap list-row menu-picker-row"
       data-id="{{item.id}}"
       bindtap="toggle"
     >
       <view class="check {{item.selected?'checked':''}}">{{item.selected?'✓':''}}</view>
       <view class="grow">{{item.title}}</view>
-      <text class="muted">{{item.servings}} 人份</text>
+      <view wx:if="{{item.selected && !item.missing}}" class="menu-servings">
+        <button data-id="{{item.id}}" data-delta="-1" catchtap="servings" disabled="{{item.menuServings<=1}}" aria-label="减少人份">−</button>
+        <text>{{item.menuServings}} 人份</text>
+        <button data-id="{{item.id}}" data-delta="1" catchtap="servings" disabled="{{item.menuServings>=20}}" aria-label="增加人份">＋</button>
+      </view>
+      <text wx:else="" class="muted">{{item.missing?'请移除':item.menuServings+' 人份'}}</text>
     </view>
     <view class="empty" wx:if="{{!recipes.length}}" bindtap="recipes">先记一道拿手菜，再来搭菜单 →</view>
     <view class="stack section">
       <button class="btn btn-outline" bindtap="cancel">先放一放</button>
-      <button class="btn" bindtap="save">存好这份菜单</button>
+      <button class="btn" bindtap="save">{{editingId?'保存修改':'存好这份菜单'}}</button>
     </view>
   </view>
 </view>
 
+<view wx:if="{{detail && !showForm}}" class="overlay" bindtap="closeDetail">
+  <view class="sheet menu-detail-sheet" catchtap="stop">
+    <view class="row between"><view class="section-title">{{detail.name}}</view><button class="close" bindtap="closeDetail" aria-label="关闭菜单详情">×</button></view>
+    <view class="small muted">{{detail.date}} · {{detail.items.length}} 道菜</view>
+    <scroll-view class="menu-detail-list" style="height:{{detail.items.length*140}}rpx" scroll-y="{{true}}">
+      <view wx:for="{{detail.items}}" wx:key="recipeId" class="menu-detail-row" data-id="{{item.recipeId}}" data-servings="{{item.servings}}" bindtap="openRecipe">
+        <view class="grow"><view>{{item.title}}</view><view class="small muted">{{item.missing?'编辑菜单重新选择':'查看食谱与做法 ›'}}</view></view><text class="menu-portion">{{item.servings}} 人份</text>
+      </view>
+    </scroll-view>
+    <view wx:if="{{detail.completedAt}}" class="menu-completed">本餐已完成，制作记录按完成时的份量保留。</view>
+    <view class="menu-detail-actions"><button class="btn btn-outline" data-id="{{detail.id}}" bindtap="edit">编辑菜单</button><button class="btn" data-id="{{detail.id}}" bindtap="buy">合并计算采购</button></view>
+    <button wx:if="{{!detail.completedAt}}" class="btn menu-finish" data-id="{{detail.id}}" bindtap="finish" disabled="{{!!confirmingId}}">确认完成 · 消耗本餐食材</button>
+  </view>
+</view>
 <profile-gate id="profileGate" />

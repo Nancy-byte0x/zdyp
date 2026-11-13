@@ -3,14 +3,13 @@
     <view>
       <view class="title">把缺的，顺路带回家</view>
     </view>
-    <image class="icon" src="/assets/bag.png" />
   </view>
   <view class="subtitle">{{items.length}} 种待买食材 · 买到后点圆圈，放入冰箱。</view>
   <view class="section">
     <view class="list-row row gap" wx:for="{{items}}" wx:key="id">
       <view class="check" data-id="{{item.id}}" bindtap="purchase" />
       <view class="grow recipe-title">{{item.name}}</view>
-      <text>{{item.quantity}} <text class="muted">{{item.unit}}</text>
+      <text>{{item.unit==="适量"?"":item.quantity}} <text class="muted">{{item.unit}}</text>
 </text>
       <text class="close" data-id="{{item.id}}" bindtap="remove">×</text>
     </view>
@@ -18,6 +17,7 @@
 <image src="/assets/bag.png" mode="aspectFit"/>清单空了，生活备齐了。<view class="muted">从食谱开始制作，会自动找出缺少的食材。</view>
 </view>
   </view>
+  <view wx:if="{{seasoningReminder}}" class="note">调料备忘：{{seasoningReminder}}（不计入采购）</view>
   <view class="panel section">
     <view class="section-title">还有什么想买的？</view>
     <view class="row gap field">

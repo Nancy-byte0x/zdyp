@@ -1,5 +1,6 @@
 const tables = new Set(['kitchens', 'foods', 'public_recipes', 'recipe_comments', 'recipe_tags']);
 function name(value) {
+  value = value.replace(/^zdyp_/, '');
   if (!tables.has(value)) throw Error('Unknown application collection');
   return 'zdyp_' + value;
 }

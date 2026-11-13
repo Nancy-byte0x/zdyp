@@ -60,6 +60,9 @@ Page({
       if (auth.info().owner === account.owner) this.setData({ avatar });
     }
   },
+  books() {
+    ui.requireProfile(this, () => ui.go("books"));
+  },
   review() {
     ui.go("review");
   },

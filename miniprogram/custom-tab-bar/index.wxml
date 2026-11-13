@@ -2,7 +2,7 @@
   <view
     wx:for="{{tabs}}"
     wx:key="page"
-    class="tab {{selected===index?'selected':''}}"
+    class="tab {{item.page==='home'?'today-tab':''}} {{selected===index?'selected':''}}"
     data-index="{{index}}"
     bindtap="switch"
   >

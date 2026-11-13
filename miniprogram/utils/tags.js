@@ -1,31 +1,13 @@
 const defaults = require("../data/tags");
 let rules = defaults;
+const autoNames = ["快手菜", "新手友好", "少食材"];
 function recommend(r) {
-  const content = [
-    r.title,
-    r.stepsText,
-    ...(r.ingredients || []).map((i) => i.name),
-  ].join(" ");
-  const values = {
-    ...r,
-    ingredientCount: (r.ingredients || []).filter((i) =>
-      String(i.name || "").trim() && !require("./seasonings").isSeasoning(i)
-    ).length,
-  };
-  return rules
-    .filter((t) => {
-      if (t.enabled === false || require("./food-type").labels.includes(t.name)) return false;
-      if (t.keywords) return t.keywords.some((k) => content.includes(k));
-      let value = values[t.field];
-      if (t.field === "calories" && (!r.calorieComplete || !Number(value)))
-        return false;
-      if (t.field === "ingredientCount" && !value) return false;
-      return t.op === "eq"
-        ? String(value) === String(t.value)
-        : Number(value) > 0 && Number(value) <= Number(t.value);
-    })
-    .map((t) => t.name)
-    .slice(0, 8);
+  const names = new Set((r.ingredients || []).filter(i=>!require("./seasonings").isSeasoning(i))
+    .map(i=>require("./domain").name(i.name)).filter(Boolean));
+  const minutes = Number(r.minutes);
+  const matches = [minutes > 0 && minutes <= 20, r.difficulty === "简单", names.size > 0 && names.size <= 3];
+  const enabled = available();
+  return autoNames.filter((tag,index)=>matches[index] && enabled.includes(tag));
 }
 async function load() {
   try {
@@ -37,4 +19,4 @@ async function load() {
 function available() {
   return [...new Set(rules.filter((t) => t.enabled !== false && !require("./food-type").labels.includes(t.name)).map((t) => t.name))];
 }
-module.exports = { recommend, load, available };
+module.exports = { autoNames, recommend, load, available };

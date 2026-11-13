@@ -42,12 +42,12 @@ async function get(db, table, id) {
 async function ensure(db) {
   /* Existing private kitchens rules protect review snapshots. */
 }
-async function assess(cloud, db, openid, recipe) {
+async function assess(cloud, db, openid, recipe, options = {}) {
   await ensure(db);
   const content = snapshot(recipe),
     contentHash = digest(recipe),
     id = "review_" + hash(openid + "|" + contentHash + "|words-v" + sensitiveWords.version);
-  const old = await get(db, "kitchens", id);
+  const old = await get(db, "zdyp_kitchens", id);
   if (old && old.status === "approved")
     return { id, status: "approved", contentHash };
   if (old && old.status === "rejected")
@@ -95,9 +95,9 @@ async function assess(cloud, db, openid, recipe) {
   for (const [index, file] of files.entries()) {
     let allowed =
       file.startsWith("cloud://") && file.includes("/covers/" + owner + "/");
-    if (!allowed) {
+    if (!allowed && !(options.authorizedFiles && options.authorizedFiles.has(file))) {
       const found = await db
-        .collection("public_recipes")
+        .collection("zdyp_public_recipes")
         .where(
           db.command.and([
             { status: "approved" },
@@ -111,7 +111,7 @@ async function assess(cloud, db, openid, recipe) {
         .get();
       allowed = !!found.data.length;
     }
-    if (!allowed) throw Error("图片来源无法验证，请重新上传自己的照片");
+    if (!allowed && !(options.authorizedFiles && options.authorizedFiles.has(file))) throw Error("图片来源无法验证，请重新上传自己的照片");
     if (index >= 6) continue;
     try {
       const downloaded = await cloud.downloadFile({ fileID: file });
@@ -139,7 +139,7 @@ async function assess(cloud, db, openid, recipe) {
   }
   const status = reasons.length ? "pending" : "approved";
   const savedStatus = await db.runTransaction(async (tx) => {
-    const ref = tx.collection("kitchens").doc(id);
+    const ref = tx.collection("zdyp_kitchens").doc(id);
     let existing;
     try {
       existing = (await ref.get()).data;
@@ -171,7 +171,7 @@ async function admin(cloud, db, openid, event) {
   await ensure(db);
   if (event.action === "reviewList") {
     const res = await db
-      .collection("kitchens")
+      .collection("zdyp_kitchens")
       .where({ status: "pending" })
       .limit(50)
       .get();
@@ -204,7 +204,7 @@ async function admin(cloud, db, openid, event) {
     if (!["approved", "rejected"].includes(event.status))
       return { error: "审核操作不正确" };
     return db.runTransaction(async (tx) => {
-      const ref = tx.collection("kitchens").doc(event.id);
+      const ref = tx.collection("zdyp_kitchens").doc(event.id);
       const old = (await ref.get()).data;
       if (
         !old ||
@@ -214,7 +214,7 @@ async function admin(cloud, db, openid, event) {
         return { error: "审核内容已经变化，请刷新" };
       const updates = [];
       for (const publicId of old.publicIds || []) {
-        const publicRef = tx.collection("public_recipes").doc(publicId);
+        const publicRef = tx.collection("zdyp_public_recipes").doc(publicId);
         let published;
         try {
           published = (await publicRef.get()).data;

@@ -70,7 +70,7 @@ function addInventory(items) {
       s.inventory.push({
         ...i,
         name: d.name(i.name),
-        unit: d.unit(i.unit),
+        unit: d.foodUnit(i.name,i.unit),
         quantity: Number(i.quantity),
         storedOn: i.storedOn || d.today(),
         zone: i.zone === "frozen" ? "frozen" : "chilled",
@@ -80,6 +80,7 @@ function addInventory(items) {
   });
 }
 function saveRecipe(r) {
+  r = require("./recipe-classification").decorate(r);
   if (!r.originAuthor && r.publicId && !r.isOwner && r.author !== "我的家常")
     r = {
       ...r,
@@ -138,12 +139,14 @@ function collect(r) {
     } else s.recipes.unshift(JSON.parse(JSON.stringify({ ...r, mine: true })));
   });
 }
-function addShopping(items) {
+function addShopping(items, spices = []) {
   return write((s) => {
     d.aggregate(items).forEach((i) => {
       const old = s.shopping.find((x) => d.key(x) === d.key(i));
-      if (old) old.quantity = Math.max(old.quantity, i.quantity);
-      else s.shopping.push({ ...i, id: id("s") });
+      const target=old || {...i,id:id("s")};
+      target.quantity=Math.max(target.quantity,i.quantity);
+      if(spices.length)target.seasoningHints=[...new Set([...(target.seasoningHints||[]),...spices])];
+      if(!old)s.shopping.push(target);
     });
   });
 }
@@ -151,8 +154,9 @@ function purchase(itemId) {
   write((s) => {
     const item = s.shopping.find((i) => i.id === itemId);
     if (!item) throw Error("该条目已入库");
+    const {seasoningHints, ...food}=item;
     s.inventory.push({
-      ...item,
+      ...food,
       id: id("i"),
       category: "其他",
       storedOn: d.today(),
@@ -179,6 +183,38 @@ function cook(r, servings, sessionId) {
     return s.logs[0];
   });
 }
+function menuMeals(state, planId) {
+  const plan = state.plans.find(item => item.id === planId);
+  if (!plan) throw Error("菜单已不存在，请刷新后重试");
+  const items = require("./menus").items(plan,state.recipes);
+  if (!items.length || items.some(item => item.missing || item.recipe.example))
+    throw Error("菜单中有食谱已移除或尚未保存，请重新搭配菜单");
+  return {plan, meals:items.map(item => ({recipe:item.recipe, servings:item.servings}))};
+}
+function menuNeeds(planId) {
+  const state = read();
+  const {plan, meals} = menuMeals(state, planId);
+  return {plan, count:meals.length, ...d.shoppingNeeds(meals, state.inventory)};
+}
+function cookMenu(planId) {
+  return write(state => {
+    const {plan, meals} = menuMeals(state, planId);
+    const sessionId = "menu:" + plan.id;
+    if (plan.completedAt || state.logs.some(log => log.sessionId === sessionId))
+      throw Error("这份菜单已完成，请勿重复确认");
+    const needs = meals.flatMap(({recipe, servings}) => d.requirements(recipe, servings));
+    const result = d.consume(needs, state.inventory);
+    const createdAt = Date.now();
+    const log = {id:id("l"), sessionId, planId:plan.id, title:plan.name,
+      meals:meals.map(({recipe, servings}) => ({recipeId:recipe.id,title:recipe.title,servings})),
+      createdAt, deductions:result.deductions};
+    state.inventory = result.inventory;
+    state.logs.unshift(log);
+    plan.completedAt = createdAt;
+    plan.completionSessionId = sessionId;
+    return log;
+  });
+}
 function undo() {
   write((s) => {
     const log = s.logs[0];
@@ -195,6 +231,13 @@ function undo() {
       if (old) old.quantity = d.round(old.quantity + i.quantity);
       else s.inventory.push({ ...i, id: id("i") });
     });
+    if (log.planId) {
+      const plan = s.plans.find(item => item.id === log.planId && item.completionSessionId === log.sessionId);
+      if (plan) {
+        delete plan.completedAt;
+        delete plan.completionSessionId;
+      }
+    }
     s.logs.shift();
   });
 }
@@ -237,6 +280,8 @@ module.exports = {
   addShopping,
   purchase,
   cook,
+  menuNeeds,
+  cookMenu,
   undo,
   clear,
 };

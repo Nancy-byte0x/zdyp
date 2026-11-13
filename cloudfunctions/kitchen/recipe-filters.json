@@ -22,7 +22,8 @@
     ],
     "type": "recipeFilter",
     "enabled": true,
-    "order": 0
+    "order": 0,
+    "filterLayoutVersion": 2
   },
   {
     "id": "stock",
@@ -54,7 +55,90 @@
     ],
     "type": "recipeFilter",
     "enabled": true,
-    "order": 1
+    "order": 1,
+    "filterLayoutVersion": 2
+  },
+  {
+    "id": "recipeTags",
+    "name": "食谱标签",
+    "type": "recipeFilter",
+    "enabled": true,
+    "order": 2,
+    "options": [
+      {
+        "id": "quick",
+        "name": "快手菜",
+        "kind": "tags",
+        "values": [
+          "快手菜"
+        ]
+      },
+      {
+        "id": "easy",
+        "name": "新手友好",
+        "kind": "tags",
+        "values": [
+          "新手友好"
+        ]
+      },
+      {
+        "id": "few",
+        "name": "少食材",
+        "kind": "tags",
+        "values": [
+          "少食材"
+        ]
+      },
+      {
+        "id": "bake",
+        "name": "烘焙",
+        "kind": "tags",
+        "values": [
+          "烘焙"
+        ]
+      },
+      {
+        "id": "noodles",
+        "name": "面食",
+        "kind": "tags",
+        "values": [
+          "面食"
+        ]
+      },
+      {
+        "id": "rice",
+        "name": "米饭搭档",
+        "kind": "tags",
+        "values": [
+          "米饭搭档"
+        ]
+      },
+      {
+        "id": "light",
+        "name": "轻食",
+        "kind": "tags",
+        "values": [
+          "轻食"
+        ]
+      },
+      {
+        "id": "soup",
+        "name": "汤羹",
+        "kind": "tags",
+        "values": [
+          "汤羹"
+        ]
+      },
+      {
+        "id": "steam",
+        "name": "清蒸",
+        "kind": "tags",
+        "values": [
+          "清蒸"
+        ]
+      }
+    ],
+    "filterLayoutVersion": 2
   },
   {
     "id": "taste",
@@ -63,31 +147,18 @@
       {
         "id": "plain",
         "name": "不辣",
-        "kind": "tags",
-        "values": [
-          "不辣"
-        ]
-      },
-      {
-        "id": "mild",
-        "name": "微辣",
-        "kind": "tags",
-        "values": [
-          "微辣"
-        ]
+        "kind": "taste"
       },
       {
         "id": "hot",
-        "name": "麻辣",
-        "kind": "tags",
-        "values": [
-          "麻辣"
-        ]
+        "name": "辣",
+        "kind": "taste"
       }
     ],
     "type": "recipeFilter",
     "enabled": true,
-    "order": 2
+    "order": 3,
+    "filterLayoutVersion": 2
   },
   {
     "id": "energy",
@@ -108,6 +179,7 @@
     ],
     "type": "recipeFilter",
     "enabled": true,
-    "order": 3
+    "order": 4,
+    "filterLayoutVersion": 2
   }
 ]

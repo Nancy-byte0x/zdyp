@@ -1,0 +1,12 @@
+const assert=require("assert"), d=require("../miniprogram/utils/domain"), parser=require("../miniprogram/utils/parser");
+const stock=[{id:"old",name:"香菜",quantity:2,unit:"个",storedOn:"2026-11-01"}];
+const req=q=>d.requirements({servings:1,ingredients:[{name:"香菜",quantity:q,unit:"把"}]},1);
+assert.equal(d.check(req(2),stock)[0].missing,0);
+assert.equal(d.check(req(3),stock)[0].missing,1);
+assert.equal(d.check(req(3),stock)[0].unit,"把");
+const meal=d.consume(req(1),stock);assert.equal(meal.inventory[0].quantity,1);assert.equal(meal.deductions[0].unit,"个");
+assert.equal(d.key({name:"洋葱",unit:"根"}),d.key({name:"洋葱",unit:"个"}));
+for(const [name,a,b] of [["蒜","头","瓣"],["西兰花","朵","颗"],["香菜","g","把"]])assert.notEqual(d.key({name,unit:a}),d.key({name,unit:b}));
+assert.equal(d.base({name:"香菜",quantity:2,unit:"个"},false).unit,"个");
+for(const [input,expected] of [["两根洋葱","个"],["两棵香菜","把"],["三条黄瓜","根"],["两枚鸭蛋","个"],["西兰花2","颗"]])assert.equal(parser.ingredients(input)[0].unit,expected);
+console.log("旧库存匹配、差额、扣减、量词识别、不可混用单位通过");

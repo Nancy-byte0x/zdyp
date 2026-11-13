@@ -12,7 +12,7 @@ Page({
     entryError: "",
   },
   onShow() {
-    ui.selectTab(this, 0);
+    ui.selectTab(this, 2);
     this.refresh();
     ui.watch(this);
     this.clock = setInterval(() => this.refresh(), 60000);
@@ -86,40 +86,30 @@ Page({
         entryAvatar: "/assets/home.png",
         entryError: "",
       });
-      if (account.profile && account.profile.avatarFile) {
-        require("../../utils/auth")
-          .avatar()
-          .then((url) => {
-            if (this.entryOwner === account.owner && !this.entryAvatarPath)
-              this.setData({ entryAvatar: url });
-          });
-      }
     }
-    this.setData({ account, entryReady: true });
-    const tab = this.getTabBar && this.getTabBar();
-    if (tab) tab.setData({ hidden: false });
     const state = account.loggedIn && !account.checking ? s.read() : require("../../utils/merge").empty();
     const inventory = state.inventory;
     const expiring = inventory.filter((i) => d.storedDays(i.storedOn) > 7);
-    const recommended = require("../../utils/examples")
+    const ranked = require("../../utils/examples")
       .recipes(state)
-      .map((r) => {
-        const needs = d.check(d.requirements(r, r.servings), inventory);
-        return {
-          ...media.view(r),
-          missing: needs.filter((i) => !i.enough).length,
-        };
-      })
+      .map((r) => ({ r, missing: d.missingMainCount(r, inventory) }))
       .sort((a, b) => a.missing - b.missing)
       .slice(0, 6);
+    if (ranked.length) media.preloadCovers(ranked.map(({r}) => r.coverFile));
+    const recommended = ranked.map(({r, missing}) => ({
+        id: r.id, title: r.title, minutes: r.minutes, calories: r.calories,
+        example: !!r.example, missing, coverSrc: media.src(r),
+        hasCover: !!(r.coverFile || r.coverLocal),
+      }));
     const date = new Date();
     this.setData({
-      account: require("../../utils/auth").info(),
+      account, entryReady: true,
       demo: state.demo,
       meal: d.mealTime(date.getHours()),
       count: inventory.length,
       expiring: expiring.length,
       recipes: recommended,
+      hasExamples: recommended.some(item => item.example),
       mine: state.recipes.filter((r) => r.mine).length,
       cooked: state.logs.length,
       eatingDays: d.eatingDays(state.firstRecipeAt),

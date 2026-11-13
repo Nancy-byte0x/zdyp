@@ -47,7 +47,7 @@ Page({
         .catch(() => {});
     }
     const r = this.publicRecipe || s.recipe(this.id);
-    if (r) this.setData({ recipe: r, servings: r.servings });
+    if (r) this.setData({ recipe: r, servings: require("../../utils/menus").servings(query.servings,r.servings) });
     else ui.toast("这道食谱暂时找不到了");
     this.sessionId = s.id("cook");
   },
@@ -109,14 +109,11 @@ Page({
       this.setData({ recipe: null, showCook: false });
       return;
     }
-    const needs = d.check(
-      d.requirements(r, this.data.servings),
-      s.read().inventory,
-    );
+    const {needs,spices} = d.shoppingNeeds([{recipe:r,servings:this.data.servings}],s.read().inventory);
     const viewed = media.view(r);
     const otherAuthor = !r.isOwner && !!(viewed.originAuthor || (!r.mine && r.author && r.author !== "我的家常"));
     this.setData({
-      recipe: viewed,
+      recipe: viewed, mainCount:d.mainCount(r), seasoningReminder:spices.join("、"),
       collected: s.isCollected(r),
       otherAuthor,
       displayAuthor: this.originalAuthor || {
@@ -126,7 +123,13 @@ Page({
       mediaFailed: viewed.coverError || viewed.stepViews.some((p) => p.imageError),
       needs,
       foodNeeds: needs.filter((i) => !require("../../utils/seasonings").isSeasoning(r.ingredients.find((x) => d.name(x.name) === i.name) || i)),
-      seasoningNeeds: r.ingredients.filter((i) => require("../../utils/seasonings").isSeasoning(i)).map((i) => ({
+      extraNeeds: r.ingredients.filter((i) => require("../../utils/seasonings").role(i)==="extra").map((i) => ({
+        ...i, quantity: i.quantity > 0 ? d.round(i.quantity * this.data.servings / r.servings) : "",
+        unit: i.quantity > 0 ? i.unit : "适量",
+        enough: i.quantity > 0 ? (needs.find((n) => n.name === d.name(i.name)) || {}).enough : true,
+        missing: (needs.find((n) => n.name === d.name(i.name)) || {}).missing,
+      })),
+      seasoningNeeds: r.ingredients.filter((i) => require("../../utils/seasonings").role(i)==="seasoning").map((i) => ({
         ...i, quantity: i.quantity > 0 ? d.round(i.quantity * this.data.servings / r.servings) : "",
         unit: i.quantity > 0 ? i.unit : "适量",
         enough: i.quantity > 0 ? (needs.find((n) => n.name === d.name(i.name)) || {}).enough : true,
@@ -159,6 +162,7 @@ Page({
       this.data.needs
         .filter((i) => i.missing > 0)
         .map((i) => ({ ...i, quantity: i.missing })),
+      this.data.seasoningNeeds.map(i=>i.name),
     );
     this.setData({ showCook: false });
     ui.go("shopping");
@@ -167,7 +171,7 @@ Page({
     if (this.data.cooking || this.data.completed) return;
     this.refresh();
     const shortages = this.data.needs.filter((i) => !i.enough)
-      .map((i) => i.name + "还差 " + i.missing + " " + i.unit).join("、");
+      .map((i) => i.unit==="适量" ? i.name+"（适量）" : i.name + "还差 " + i.missing + " " + i.unit).join("、");
     ui.confirm(
       "这一餐，做好了吗？",
       (shortages ? "缺少：" + shortages + "。仍确认完成吗？仅扣除冰箱中现有的对应食材，不足部分不扣减。" :
@@ -233,7 +237,7 @@ Page({
       this.publicRecipe && this.publicRecipe.isOwner
         ? this.publicRecipe.sourceId
         : this.id;
-    ui.go("menus", "?add=" + menuId);
+    ui.go("menus", "?add=" + encodeURIComponent(menuId) + "&servings=" + this.data.servings);
   },
   remove() {
     ui.confirm(
@@ -246,9 +250,10 @@ Page({
           const r = state.recipes.find((r) => r.id === this.id);
           if (!r) return;
           state.recipes = state.recipes.filter((r) => r.id !== this.id);
-          state.plans.forEach(
-            (p) => (p.recipeIds = p.recipeIds.filter((id) => id !== this.id)),
-          );
+          state.plans.forEach(p => {
+            p.recipeIds = p.recipeIds.filter(id => id !== this.id);
+            if(p.servingsByRecipe)delete p.servingsByRecipe[this.id];
+          });
         });
         wx.navigateBack();
       },
@@ -256,14 +261,14 @@ Page({
   },
   onShareAppMessage() {
     if (this.data.recipe && this.data.recipe.originAuthor && this.data.sourceStatus !== "available")
-      return { title: "中登有谱，一起好好吃饭", path: "/pages/home/home" };
+      return { title: "总算有谱，一起好好吃饭", path: "/pages/home/home" };
     const r = this.shareRecipe || this.data.recipe;
     if (r && r.publicId)
       return {
         title: r.author + "的" + r.title,
         path: "/pages/recipe/recipe?publicId=" + encodeURIComponent(r.publicId),
       };
-    return { title: "中登有谱，一起好好吃饭", path: "/pages/home/home" };
+    return { title: "总算有谱，一起好好吃饭", path: "/pages/home/home" };
   },
   publish() {
     if (this.data.recipe.example) {
@@ -271,22 +276,25 @@ Page({
       this.edit();
       return;
     }
-    if (this.data.publishing) return;
+    if (this.data.publishing || this.data.recipe.sharedId) return;
     ui.confirm(
       "分享到食谱广场",
       "菜名、封面照片、食材、做法和你的头像昵称会对其他用户公开。",
       async () => {
+        if (this.data.publishing || this.data.recipe.sharedId) return;
         this.setData({ publishing: true });
         try {
-          const result = await api.publish(this.data.recipe);
+          const recipe = s.recipe(this.id);
+          if (!recipe) throw Error("食谱已被删除");
+          if (recipe.sharedId) return;
+          const result = await api.publish(recipe);
           s.write((state) => {
             const r = state.recipes.find((x) => x.id === this.id);
-            if (r) r.sharedId = result.id;
+            if (r) { r.sharedId = result.id; r.reviewStatus = result.reviewStatus; }
           });
-          this.shareRecipe = null;
+          this.shareRecipe = result.pending ? null : {publicId:result.id, title:recipe.title, author:require("../../utils/auth").info().profile.nickname};
           this.setData({ shareReady: !result.pending });
           if (!result.pending) {
-            await this.resolveShare();
             ui.tab("plaza");
           }
           ui.toast(

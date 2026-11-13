@@ -81,12 +81,12 @@ const recipe = {
   for (const term of ["傻逼", "贩毒", "杀 了 你"]) {
     const checked = await m.assess(cloud, db, "alice", { ...recipe, note: term });
     assert.equal(checked.status, "pending");
-    assert(rows.get("kitchens/" + checked.id).reasons.some((x) => x.includes("敏感词")));
+    assert(rows.get("zdyp_kitchens/" + checked.id).reasons.some((x) => x.includes("敏感词")));
   }
   const benign = await m.assess(cloud, db, "alice", { ...recipe, note: "杀鱼去鳞，剁肉切块，放入鸡精。" });
   assert.equal(benign.status, "approved");
   const longText = await m.assess(cloud, db, "alice", { ...recipe, note: "家常菜".repeat(700) + "去死吧" });
-  assert(rows.get("kitchens/" + longText.id).reasons.some((x) => x.includes("去死吧")));
+  assert(rows.get("zdyp_kitchens/" + longText.id).reasons.some((x) => x.includes("去死吧")));
   console.log("✓ 犯罪威胁辱骂及简单拆词转人工审核，烹饪措辞不误触，完整长文也扫描");
   suggest = "risky";
   const changed = { ...recipe, title: "新菜" };
@@ -114,16 +114,16 @@ const recipe = {
       })
     ).error,
   );
-  const pendingRecord = rows.get("kitchens/" + result.id);
+  const pendingRecord = rows.get("zdyp_kitchens/" + result.id);
   pendingRecord.publicIds = ["submitted", "newer"];
-  rows.set("public_recipes/submitted", {
+  rows.set("zdyp_public_recipes/submitted", {
     _id: "submitted",
     reviewId: result.id,
     recipe: changed,
     status: "pending",
     collectionCount: 3,
   });
-  rows.set("public_recipes/newer", {
+  rows.set("zdyp_public_recipes/newer", {
     _id: "newer",
     reviewId: "new-review",
     recipe: { ...changed, title: "新版本" },
@@ -136,9 +136,9 @@ const recipe = {
     contentHash: result.contentHash,
   });
   assert.equal(decision.status, "approved");
-  assert.equal(rows.get("public_recipes/submitted").status, "approved");
-  assert.equal(rows.get("public_recipes/submitted").collectionCount, 3);
-  assert.equal(rows.get("public_recipes/newer").status, "pending");
+  assert.equal(rows.get("zdyp_public_recipes/submitted").status, "approved");
+  assert.equal(rows.get("zdyp_public_recipes/submitted").collectionCount, 3);
+  assert.equal(rows.get("zdyp_public_recipes/newer").status, "pending");
   console.log("✓ 审核通过自动公开已提交的同版食谱，不误放行新版");
 
   assert.equal(

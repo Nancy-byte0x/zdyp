@@ -8,13 +8,14 @@ async function list(options = {}) {
     };
   const res = await require("./cloud").callFunction({
     name: "community",
-    data: { action: "list", ...options },
+    data: { action: "list", limit: 12, thumbnails: true, ...options },
   });
   if (res.result.error) throw Error(res.result.error);
   return {
     local: false,
     recipes: res.result.recipes,
     hasMore: res.result.hasMore,
+    nextOffset:res.result.nextOffset,
   };
 }
 async function get(id) {
@@ -56,10 +57,11 @@ const comment = (recipeId, text, requestId) =>
   commentCall("comment", { recipeId, text, requestId });
 async function collect(recipe) {
   if (recipe.isOwner) throw Error("这是你发布的食谱");
+  const full = await get(recipe.publicId || recipe.id);
   const result = await commentCall("collect", {
     recipeId: recipe.publicId || recipe.id,
   });
-  store.collect({ ...recipe, collectionCount: result.collectionCount });
+  store.collect({ ...full, collectionCount: result.collectionCount });
   return result;
 }
 const checkRecipe = (recipe) => commentCall("checkRecipe", { recipe });

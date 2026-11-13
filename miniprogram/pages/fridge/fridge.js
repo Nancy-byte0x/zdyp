@@ -4,6 +4,7 @@ const s = require("../../utils/store"),
   nutrition = require("../../utils/nutrition");
 Page({
   data: {
+    shoppingCount: 0,
     categories: ["全部", "蔬果", "肉鲜", "蛋奶", "其他"],
     filter: "全部",
     query: "",
@@ -20,7 +21,7 @@ Page({
       "袋",
       "块",
       "把",
-      "颗",
+      "颗","棵","条","头","朵","只","枚","穗","株",
     ],
     form: {},
     urgent: false,
@@ -28,7 +29,7 @@ Page({
     zones: ["冷藏", "冷冻"],
   },
   onShow() {
-    ui.selectTab(this, 1);
+    ui.selectTab(this, 0);
     this.hideTab(!!this.data.showForm);
     this.refresh();
     ui.watch(this);
@@ -42,13 +43,14 @@ Page({
     ui.unwatch(this);
   },
   refresh() {
+    const state = s.read();
     const all = require("../../utils/examples")
-      .inventory(s.read())
+      .inventory(state)
       .map((i) => {
         const days = d.storedDays(i.storedOn),
           food = nutrition.match(i.name);
         return {
-          ...i,
+          ...i, category:nutrition.category(i.name,i.category), unit:d.foodUnit(i.name,i.unit),
           days,
           art: nutrition.art(i.name, i.category),
           status: i.storedOn
@@ -69,6 +71,7 @@ Page({
         (a.storedOn || "9999").localeCompare(b.storedOn || "9999"),
       );
     this.setData({
+      shoppingCount: state.shopping.length,
       hasExamples: all.some((i) => i.example),
       count: all.filter((i) => !i.example).length,
       urgentCount: all.filter((i) => i.urgent).length,
@@ -99,6 +102,7 @@ Page({
   add(e) {
     if (!require("../../utils/auth").complete())
       return ui.requireProfile(this, () => this.add(e));
+    this.manualFormUnit=false;
     this.hideTab(true);
     this.setData({
       showForm: true,
@@ -114,6 +118,7 @@ Page({
     });
   },
   edit(e) {
+    this.manualFormUnit=true;
     if (!require("../../utils/auth").complete())
       return ui.requireProfile(this, () => this.edit(e));
     this.hideTab(true);
@@ -123,6 +128,7 @@ Page({
     this.setData({
       showForm: true,
       form: i.example ? { ...i, id: "", example: false } : { ...i },
+      "form.category":nutrition.category(i.name,i.category),
       foodInfo: nutrition.match(i.name) || null,
     });
   },
@@ -133,9 +139,10 @@ Page({
   field(e) {
     this.setData({ ["form." + e.currentTarget.dataset.field]: e.detail.value });
     if (e.currentTarget.dataset.field === "name")
-      this.setData({ foodInfo: nutrition.match(e.detail.value) || null });
+      this.setData({ "form.category":nutrition.category(e.detail.value,this.data.form.category),foodInfo: nutrition.match(e.detail.value) || null, ...(!this.manualFormUnit ? {"form.unit":d.foodUnit(e.detail.value,"")||"g"} : {}) });
   },
   unit(e) {
+    this.manualFormUnit=true;
     this.setData({ "form.unit": this.data.units[Number(e.detail.value)] });
   },
   category(e) {
@@ -152,12 +159,13 @@ Page({
     const food = this.data.foods[Number(e.detail.value)];
     this.setData({
       "form.name": food.name,
+      ...(!this.manualFormUnit ? {"form.unit":d.foodUnit(food.name,"")||"g"} : {}),
       "form.category": food.category,
       foodInfo: food,
     });
   },
   save() {
-    const f = this.data.form;
+    const f = {...this.data.form,category:nutrition.category(this.data.form.name,this.data.form.category)};
     const unitWarning = nutrition.unitHint(f);
     if (unitWarning) return ui.toast(unitWarning);
     if (
@@ -179,7 +187,7 @@ Page({
           if (index >= 0)
             state.inventory[index] = {
               ...f,
-              name: d.name(f.name),
+              name: d.name(f.name), unit:d.foodUnit(f.name,f.unit),
               quantity: Number(f.quantity),
             };
         });
@@ -208,7 +216,7 @@ Page({
     );
   },
   voice() {
-    ui.go("editor", "?mode=fridge&voice=1");
+    ui.go("editor", "?mode=fridge");
   },
   shopping() {
     ui.go("shopping");

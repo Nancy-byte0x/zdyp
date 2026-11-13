@@ -27,7 +27,7 @@ function number(s) {
 }
 
 const amount = "([0-9]+(?:\\.[0-9]+)?|[零一二两三四五六七八九十百千半]+)";
-const units = "(千克|公斤|毫升|kg|ml|克|斤|升|g|L|个|颗|瓣|把|根|盒|袋|块|瓶|罐|包)";
+const units = "(千克|公斤|毫升|kg|ml|克|斤|升|g|L|个|颗|瓣|把|根|盒|袋|块|瓶|罐|包|条|棵|头|只|枚|穗|株|朵)";
 function ingredients(text) {
   const cleaned = text
     .replace(/(?:食材|材料|配料)[：:]/g, "")
@@ -47,7 +47,7 @@ function ingredients(text) {
       quantity *= 500;
       u = "g";
     }
-    if (u === "颗") u = "个";
+    u = d.foodUnit(name,u);
     if (quantity > 0)
       out.push({
         name: d.name(name.replace(/^(和|以及|的)/, "")),
@@ -66,6 +66,10 @@ function ingredients(text) {
       add(reversed[3], reversed[1], reversed[2]);
       continue;
     }
+    const bare = new RegExp("^"+amount+"([^0-9]+)$").exec(part);
+    const tail = new RegExp("^([^0-9]+?)"+amount+"$").exec(part);
+    if (bare && d.foodUnit(bare[2],"")) { add(bare[2],bare[1],""); continue; }
+    if (tail && d.foodUnit(tail[1],"")) { add(tail[1],tail[2],""); continue; }
     const forward = new RegExp(
       "([\\u4e00-\\u9fa5a-zA-Z]{1,12}?)\\s*" + amount + "\\s*" + units,
       "g",

@@ -1,16 +1,11 @@
 <view class="page tab-page">
   <view class="row between">
     <view class="today-date">{{date}} · {{weekday}}</view>
-    <view class="row gap" bindtap="shopping">
-      <image class="icon-small" src="/assets/bag.png" />
-      <text class="small">买菜清单<text wx:if="{{shopping}}"> · {{shopping}}</text>
-      </text>
-    </view>
   </view>
   <view class="hero">
     <view class="hero-copy">
       <view class="hero-title">吃饭，
-        <view />开始有谱了。
+        <view />总算有谱了。
       </view>
       <view class="hero-sub">{{meal.greeting}}</view>
     </view>
@@ -34,20 +29,29 @@
       </view>
     </view>
   </view>
-  <view class="section">
-    <view class="row between">
-      <view>
-        <view class="section-title">{{meal.title}}</view>
-      </view>
-      <view class="link" bindtap="menus">搭配菜单，提前买菜 →</view>
+  <view class="meal-shortcuts">
+    <view class="meal-shortcut" bindtap="menus" aria-role="button">
+      <view class="shortcut-title">我的菜单 <text>›</text></view>
+      <view class="shortcut-note">安排这顿做什么</view>
     </view>
+    <view class="meal-shortcut" bindtap="shopping" aria-role="button">
+      <view class="shortcut-title">买菜清单 <text>›</text></view>
+      <view class="shortcut-note">{{shopping ? '还有 ' + shopping + ' 种要买' : '暂无待买食材'}}</view>
+    </view>
+  </view>
+  <view class="section">
+    <view class="section-title">{{meal.title}}</view>
+  <view wx:if="{{hasExamples}}" class="example-notice">
+    <view class="example-heading">示例推荐</view>
+    <view>添加第一条食材或食谱后，示例会自动隐藏。</view>
+  </view>
     <view wx:if="{{entryReady}}" class="recipe-grid">
       <view class="recipe-card" wx:for="{{recipes}}" wx:key="id" data-id="{{item.id}}" bindtap="detail">
         <view class="art-wrap">
           <image src="{{item.coverSrc}}" mode="{{item.hasCover?'aspectFill':'aspectFit'}}" />
-          <text class="ready {{item.missing ? 'missing' : ''}}">{{item.missing ? '还差 '+item.missing+' 种' : '冰箱里都有'}}</text>
+          <text wx:if="{{!item.example}}" class="ready {{item.missing ? 'missing' : ''}}">{{item.missing ? '还差 '+item.missing+' 种' : '冰箱里都有'}}</text>
         </view>
-        <view class="card-title">{{item.title}}<text wx:if="{{item.example}}" class="tag">示例</text></view>
+        <view class="card-title">{{item.title}}<text wx:if="{{item.example}}" class="example-stamp">示例食谱</text></view>
         <view class="meta">{{item.minutes}} 分钟 · {{item.calories}} 千卡</view>
       </view>
     </view>

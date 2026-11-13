@@ -9,8 +9,8 @@ App({
     }
     if (config.cloudEnv && (config.provider === "cloudbase" || wx.cloud)) {
       if (config.provider === "wechat") wx.cloud.init({ env: config.cloudEnv, traceUser: false });
-      require("./utils/auth").login();
-      sync.catalog();
+      this.skipLaunchShow = true;
+      require("./utils/auth").login().then(() => sync.catalog());
     }
     if (wx.onNetworkStatusChange)
       wx.onNetworkStatusChange((r) => {
@@ -18,6 +18,7 @@ App({
       });
   },
   onShow() {
+    if (this.skipLaunchShow) { this.skipLaunchShow = false; return; }
     if (config.ready) sync.sync();
   },
 });

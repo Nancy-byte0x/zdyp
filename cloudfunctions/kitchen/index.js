@@ -17,11 +17,11 @@ async function prepare() {
   if (prepared) return;
   await Promise.all(
     [
-      "kitchens",
-      "foods",
-      "public_recipes",
-      "recipe_comments",
-      "recipe_tags",
+      "zdyp_kitchens",
+      "zdyp_foods",
+      "zdyp_public_recipes",
+      "zdyp_recipe_comments",
+      "zdyp_recipe_tags",
     ].map(async (name) => {
       try {
         await db.createCollection(name);
@@ -31,7 +31,7 @@ async function prepare() {
     }),
   );
   await db
-    .collection("kitchens")
+    .collection("zdyp_kitchens")
     .doc("_privacy_probe")
     .set({ data: { purpose: "non-sensitive permission probe" } });
   prepared = true;
@@ -106,11 +106,11 @@ function validate(state) {
     if (r.coverFile && !/^cloud:\/\//.test(r.coverFile))
       throw Error("封面必须为云存储文件");
   }
-  return JSON.parse(JSON.stringify(state));
+  return JSON.parse(JSON.stringify({...state, recipes:state.recipes.map(require("./recipe-classification").decorate)}));
 }
 async function document(owner) {
   const result = await db
-    .collection("kitchens")
+    .collection("zdyp_kitchens")
     .where({ _id: owner })
     .limit(1)
     .get();
@@ -121,7 +121,31 @@ exports.main = async (event) => {
     const { OPENID } = cloud.getWXContext();
     if (!OPENID) return { error: "请先登录微信" };
     const owner = crypto.createHash("sha256").update(OPENID).digest("hex");
+    if (event.action === "migrateCollections") return await require("./migration").run(db, owner, event);
     if (event.action === "identity") return { owner };
+    if (event.action === "uploadPhoto" || event.action === "verifyPhoto") {
+      let bytes;
+      if (event.action === "verifyPhoto") {
+        const folder = event.folder === "avatars" ? "avatars" : "covers";
+        const pattern = new RegExp("^cloud://[a-zA-Z0-9._-]+/(?:zdyp/)?"+folder+"/"+owner+"/photo-[0-9]+-[a-z0-9]+\\.(?:png|webp|jpg|jpeg)$");
+        if (typeof event.fileID !== "string" || !pattern.test(event.fileID)) return {error:"图片来源无法验证"};
+        bytes=(await cloud.downloadFile({fileID:event.fileID})).fileContent;
+      } else {
+      const data = event.data;
+      if (typeof data !== "string" || data.length > 4*Math.ceil(512000/3)) return {error:"图片不能超过500KiB"};
+      bytes = Buffer.from(data,"base64");
+      }
+      if (!Buffer.isBuffer(bytes) || bytes.length>512000) return {error:"图片不能超过500KiB"};
+      const ext = bytes[0]===255 && bytes[1]===216 ? "jpg" :
+        bytes.subarray(0,8).toString("hex")==="89504e470d0a1a0a" ? "png" :
+        bytes.toString("ascii",0,4)==="RIFF" && bytes.toString("ascii",8,12)==="WEBP" ? "webp" : "";
+      if (!ext || bytes.length>512000) return {error:"图片格式或大小不正确"};
+      if (event.action === "verifyPhoto") return {fileID:event.fileID};
+      const folder=event.folder==="avatars" ? "avatars" : "covers";
+      const cloudPath=folder+"/"+owner+"/"+Date.now()+"-"+crypto.randomBytes(12).toString("hex")+"."+ext;
+      const saved=await cloud.uploadFile({cloudPath,fileContent:bytes});
+      return {fileID:saved.fileID};
+    }
     await prepare();
     if (event.action === "read") {
       const record = await document(owner);
@@ -150,7 +174,7 @@ exports.main = async (event) => {
       await require("./moderation").assertSafePublic(cloud, OPENID, { text: nickname, avatarFile, scene: 1 });
       const profile = { nickname, avatarFile };
       await db.runTransaction(async (tx) => {
-        const ref = tx.collection("kitchens").doc(owner);
+        const ref = tx.collection("zdyp_kitchens").doc(owner);
         let old = {};
         try {
           old = (await ref.get()).data || {};
@@ -183,7 +207,7 @@ exports.main = async (event) => {
       if (!Number.isInteger(event.revision) || event.revision < 0)
         throw Error("版本号不正确");
       return await db.runTransaction(async (transaction) => {
-        const ref = transaction.collection("kitchens").doc(owner);
+        const ref = transaction.collection("zdyp_kitchens").doc(owner);
         let data;
         try {
           const res = await ref.get();
@@ -203,7 +227,7 @@ exports.main = async (event) => {
         for (const recipe of (data && data.state && data.state.recipes) || []) {
           if (remaining.has(recipe.id)) continue;
           const publicId = crypto.createHash("sha256").update(OPENID + "|" + recipe.id).digest("hex");
-          const publicRef = transaction.collection("public_recipes").doc(publicId);
+          const publicRef = transaction.collection("zdyp_public_recipes").doc(publicId);
           let published;
           try { published = (await publicRef.get()).data; }
           catch (e) {
@@ -227,10 +251,26 @@ exports.main = async (event) => {
       });
     }
     if (event.action === "tags" || event.action === "recipeFilters") {
-      const table = db.collection("recipe_tags"),
+      const table = db.collection("zdyp_recipe_tags"),
         seeds = event.action === "recipeFilters"
           ? require("./recipe-filters.json") : require("./tags.json");
       const existing = await table.limit(100).get();
+      if (event.action === "recipeFilters") {
+        await Promise.all(seeds.map(async seed => {
+          const current = existing.data.find(item => item._id === seed.id);
+          if (!current || current.filterLayoutVersion === 2) return;
+          await db.runTransaction(async tx => {
+            const ref = tx.collection("zdyp_recipe_tags").doc(seed.id);
+            const fresh = (await ref.get()).data;
+            if (fresh.filterLayoutVersion !== 2)
+              await ref.update({data:{order:seed.order,filterLayoutVersion:2}});
+          });
+        }));
+      }
+      const taste = existing.data.find(t => t._id === "taste");
+      if (event.action === "recipeFilters" && taste && (taste.options || []).some(o => o.id === "mild" || o.name === "麻辣")) {
+        await table.doc("taste").update({data:{options:seeds.find(t => t.id === "taste").options}});
+      }
       const ids = new Set(existing.data.map((t) => t._id));
       await Promise.all(
         seeds
@@ -241,7 +281,7 @@ exports.main = async (event) => {
       );
       if (event.action === "tags") {
         await db.runTransaction(async (tx) => {
-          const ref = tx.collection("recipe_tags").doc("solo");
+          const ref = tx.collection("zdyp_recipe_tags").doc("solo");
           const current = (await ref.get()).data;
           if (!current.soloRecommendationDisabledV1)
             await ref.update({ data: { enabled: false, soloRecommendationDisabledV1: true } });
@@ -250,7 +290,7 @@ exports.main = async (event) => {
       if (event.action === "recipeFilters") {
         // Add the new option once without overwriting administrator edits.
         await db.runTransaction(async (tx) => {
-          const ref = tx.collection("recipe_tags").doc("stock");
+          const ref = tx.collection("zdyp_recipe_tags").doc("stock");
           const current = (await ref.get()).data;
           if (current.expiringFilterMigrated && current.stockOrderVersion === 1) return;
           const options = Array.isArray(current.options) ? current.options : [];
@@ -272,16 +312,33 @@ exports.main = async (event) => {
       ) };
     }
     if (event.action === "foods") {
-      const existing = await db.collection("foods").limit(100).get();
-      if (existing.data.length < foods.length) {
+      const existing = await db.collection("zdyp_foods").limit(100).get();
+      {
         const ids = new Set(existing.data.map((f) => f._id));
         for (const f of foods) {
           if (!ids.has(f.id))
-            await db.collection("foods").doc(f.id).set({ data: f });
+            await db.collection("zdyp_foods").doc(f.id).set({ data: f });
         }
       }
-      const result = await db.collection("foods").limit(100).get();
-      const items = result.data.map(({ _id, ...f }) => f);
+      const ruleId="count_units_v1";
+      if (!existing.data.some(f=>f._id===ruleId)) {
+        // Create once; subsequent requests must respect console edits.
+        try { await db.collection("zdyp_foods").add({data:{_id:ruleId,type:"countUnits",rules:require("./count-units.json")}}); }
+        catch (err) { const found=await db.collection("zdyp_foods").doc(ruleId).get(); if(!found.data)throw err; }
+      }
+      const visualId="produce_visuals_v1";
+      if(!existing.data.some(f=>f._id===visualId)) {
+        try { await db.collection("zdyp_foods").add({data:{_id:visualId,type:"produceVisuals",items:require("./produce-visuals.json")}}); }
+        catch(err) { const saved=await db.collection("zdyp_foods").doc(visualId).get();if(!saved.data)throw err; }
+      }
+      const meatVisualId="meat_visuals_v1";
+      if(!existing.data.some(f=>f._id===meatVisualId)) {
+        try {await db.collection("zdyp_foods").add({data:{_id:meatVisualId,type:"meatVisuals",items:require("./meat-visuals.json")}});}
+        catch(error){const saved=await db.collection("zdyp_foods").doc(meatVisualId).get();if(!saved.data)throw error;}
+      }
+      const result = await db.collection("zdyp_foods").limit(100).get();
+      const config=result.data.find(f=>f._id===ruleId);
+      const items = result.data.filter(f=>f._id!==ruleId && f._id!==visualId && f._id!==meatVisualId).map(({ _id, ...f }) => f);
       const files = items
         .filter((f) => f.imageFile && f.imageFile.startsWith("cloud://"))
         .map((f) => f.imageFile);
@@ -294,7 +351,7 @@ exports.main = async (event) => {
           if (u) f.imageUrl = u.tempFileURL;
         }
       }
-      return { items };
+      return { items, meatVisuals:(result.data.find(f=>f._id===meatVisualId) || {}).items,countUnits: config && config.rules, produceVisuals:(result.data.find(f=>f._id===visualId) || {}).items };
     }
     if (event.action === "publicCovers") {
       if (!Array.isArray(event.fileIds) || event.fileIds.length > 50)
@@ -304,7 +361,7 @@ exports.main = async (event) => {
       );
       if (!ids.length) return { files: [] };
       const approved = await db
-        .collection("public_recipes")
+        .collection("zdyp_public_recipes")
         .where(
           db.command.and([
             { status: db.command.in(["approved", "withdrawn"]) },

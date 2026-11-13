@@ -16,5 +16,5 @@ for (const name of ['kitchen', 'community']) {
   for(const file of ['cloud.js','database.js','files.js'])fs.copyFileSync(path.join(__dirname,'runtime',file),path.join(target,file));
   // Production admins must be assigned explicitly; never copy development identities.
   if(!fs.existsSync(path.join(target,'admins.json')))fs.writeFileSync(path.join(target,'admins.json'),'[]\n');
-  fs.writeFileSync(path.join(target,'package.json'),JSON.stringify({name:'zdyp-'+name,version:'1.0.0',main:'index.js',dependencies:{'@cloudbase/node-sdk':'3.18.1'}},null,2)+'\n');
+  fs.writeFileSync(path.join(target,'package.json'),JSON.stringify({name:'zdyp-'+name,version:'1.0.0',main:'index.js',dependencies:{'@cloudbase/node-sdk':'3.18.1',...(name==='community'?{jimp:'0.22.12','image-size':'1.2.1'}:{})}},null,2)+'\n');
 }

@@ -187,3 +187,5 @@
   min-height: 80rpx;
   text-align: center;
 }
+
+.header-shortcut image {filter:none;}

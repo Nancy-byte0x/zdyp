@@ -76,7 +76,7 @@ async function save(nickname, path) {
         "-" +
         Math.random().toString(36).slice(2) +
         ".jpg",
-      filePath: path,
+      filePath: await require("./media").compress(path),
     });
     avatarFile = result.fileID;
   }

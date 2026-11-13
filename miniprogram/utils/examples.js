@@ -30,7 +30,7 @@ function recipes(state) {
       ...JSON.parse(JSON.stringify(r)),
       id: "example-" + r.id,
       example: true,
-      author: "中登有谱 · 示例",
+      author: "总算有谱 · 示例",
     })),
   ];
 }

@@ -2,7 +2,7 @@ const cloud = require("wx-server-sdk");
 const crypto = require("crypto");
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
 const db = cloud.database();
-const collection = db.collection("public_recipes");
+const collection = db.collection("zdyp_public_recipes");
 const moderation = require("./moderation");
 function text(value, max, required = true) {
   if (
@@ -74,6 +74,7 @@ function validate(r) {
     tags: r.tags.map((t) => text(t, 20)),
     ingredients: r.ingredients.map((i) => ({
       name: text(i.name, 20),
+      ...(["main","extra","seasoning"].includes(i.role)?{role:i.role}:{}),
       isSeasoning: i.isSeasoning === true,
       quantity: number(i.quantity, i.isSeasoning === true && i.unit === "适量" ? 0 : 0.001, 100000),
       unit: text(i.unit, 6),
@@ -88,7 +89,31 @@ function validate(r) {
       : "rice",
   };
 }
-async function publicView(record, viewer) {
+async function publicView(record, viewer, listOnly = false) {
+  let thumbnailURL = "";
+  if (listOnly && record.recipe.coverFile) {
+    try {
+      const cover = record.recipe.coverFile;
+      let thumb = record.thumbnailSource === cover && record.thumbnailFile;
+      if (!thumb) {
+        const Jimp = require("jimp");
+        const raw = (await cloud.downloadFile({fileID:cover})).fileContent;
+        if (!raw || raw.length > 1024*1024) throw Error("oversize");
+        const dims=require("image-size")(raw);
+        if (!dims.width || !dims.height || dims.width*dims.height>16000000) throw Error("oversize");
+        const pic = await Jimp.read(raw);
+        pic.scaleToFit(360,360).background(0xffffffff).quality(70);
+        let jpg = await pic.getBufferAsync(Jimp.MIME_JPEG);
+        if (jpg.length>81920) jpg=await pic.scaleToFit(240,240).quality(55).getBufferAsync(Jimp.MIME_JPEG);
+        if (jpg.length>81920) throw Error("oversize");
+        const key=crypto.createHash("sha256").update(cover).digest("hex");
+        thumb=(await cloud.uploadFile({cloudPath:"thumbs/"+key+".jpg",fileContent:jpg})).fileID;
+        await collection.where({_id:record._id,"recipe.coverFile":cover,status:"approved"}).update({data:{thumbnailSource:cover,thumbnailFile:thumb}});
+      }
+      const item=(await cloud.getTempFileURL({fileList:[thumb]})).fileList[0];
+      if(item && item.status===0) thumbnailURL=item.tempFileURL;
+    } catch (_) { /* Older or unsupported images retain their authorized cover. */ }
+  }
   const authorId = crypto
     .createHash("sha256")
     .update("public|" + record.owner)
@@ -110,7 +135,13 @@ async function publicView(record, viewer) {
     }
   }
   return {
-    ...record.recipe,
+    ...(listOnly ? {
+      title:record.recipe.title, minutes:record.recipe.minutes, difficulty:record.recipe.difficulty,
+      calories:record.recipe.calories, tags:record.recipe.tags, classification:record.recipe.classification,
+      ingredients:(record.recipe.ingredients || []).filter(i => require("./recipe-classification").derive({ingredients:[i]}).mainCount > 0),
+      coverFile:record.recipe.coverFile, art:record.recipe.art,
+    } : record.recipe),
+    ...(thumbnailURL ? {thumbnailURL} : {}),
     id: record._id,
     publicId: record._id,
     mine: false,
@@ -128,18 +159,18 @@ let commentsReady = false;
 async function commentsCollection() {
   if (!commentsReady) {
     try {
-      await db.createCollection("recipe_comments");
+      await db.createCollection("zdyp_recipe_comments");
     } catch (e) {
-      await db.collection("recipe_comments").limit(1).get();
+      await db.collection("zdyp_recipe_comments").limit(1).get();
     }
     commentsReady = true;
   }
-  return db.collection("recipe_comments");
+  return db.collection("zdyp_recipe_comments");
 }
 async function getProfile(openid) {
   const owner = crypto.createHash("sha256").update(openid).digest("hex");
   const res = await db
-    .collection("kitchens")
+    .collection("zdyp_kitchens")
     .where({ _id: owner })
     .limit(1)
     .get();
@@ -187,7 +218,7 @@ async function commentsAction(event, openid) {
     .digest("hex");
   await moderation.assertSafePublic(cloud, openid, { text: content, scene: 2 });
   await db.runTransaction(async (tx) => {
-    const ref = tx.collection("recipe_comments").doc(id);
+    const ref = tx.collection("zdyp_recipe_comments").doc(id);
     let old;
     try {
       old = (await ref.get()).data;
@@ -212,6 +243,8 @@ exports.main = async (event) => {
   try {
     const { OPENID } = cloud.getWXContext();
     if (!OPENID) return { error: "请从已登录的小程序访问" };
+    if (["bookCreate","bookList","bookClose","bookDelete","bookProcess","bookGet"].includes(event.action))
+      return await require("./books").handle(cloud,db,OPENID,event);
     if (["adminStatus", "reviewList", "reviewDecision"].includes(event.action))
       return await moderation.admin(cloud, db, OPENID, event);
     if (event.action === "checkRecipe")
@@ -222,7 +255,7 @@ exports.main = async (event) => {
       const recipeId = text(event.recipeId, 100);
 
       return await db.runTransaction(async (tx) => {
-        const ref = tx.collection("public_recipes").doc(recipeId);
+        const ref = tx.collection("zdyp_public_recipes").doc(recipeId);
         const r = (await ref.get()).data;
         if (!r || r.status !== "approved")
           return { error: "食谱未公开或已下架" };
@@ -233,7 +266,7 @@ exports.main = async (event) => {
             .createHash("sha256")
             .update(OPENID + "|" + recipeId)
             .digest("hex");
-        const item = tx.collection("kitchens").doc(id);
+        const item = tx.collection("zdyp_kitchens").doc(id);
         let old;
         try {
           old = (await item.get()).data;
@@ -246,6 +279,7 @@ exports.main = async (event) => {
           await item.set({
             data: {
               recordType: "recipe_collection",
+              files:[r.recipe.coverFile,...(r.recipe.stepImages || []).map(i=>i.coverFile)].filter(Boolean),
               recipeId,
               ownerHash: crypto
                 .createHash("sha256")
@@ -262,10 +296,10 @@ exports.main = async (event) => {
     }
     if (event.action === "migratePublishedAt") {
       if (!moderation.isAdmin(OPENID)) return { error: "仅管理员可执行" };
-      const records = await db.collection("public_recipes").where({ publishedAt: db.command.exists(false) }).limit(100).get();
+      const records = await db.collection("zdyp_public_recipes").where({ publishedAt: db.command.exists(false) }).limit(100).get();
       for (const record of records.data) {
         await db.runTransaction(async (tx) => {
-          const ref = tx.collection("public_recipes").doc(record._id);
+          const ref = tx.collection("zdyp_public_recipes").doc(record._id);
           const { _id, ...current } = (await ref.get()).data;
           if (!current.publishedAt) await ref.set({ data: { ...current, publishedAt: current.updatedAt || db.serverDate(), collectionCount: Number(current.collectionCount) || 0 } });
         });
@@ -293,26 +327,62 @@ exports.main = async (event) => {
           db.command.or([
             { "recipe.title": pattern },
             { "author.nickname": pattern },
+            { "recipe.ingredients.name": db.RegExp({regexp:require("./recipe-search").terms(query).map(term=>term.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|"),options:"i"}) },
           ]),
         );
       }
       if (tag) conditions.push({ "recipe.tags": tag });
+      const selected = event.filters || {};
+      if (Array.isArray(selected.tags) && selected.tags.length > 0 && selected.tags.length <= 10) {
+        const tags = selected.tags.filter(t => typeof t === "string" && t.length > 0 && t.length <= 20);
+        if (tags.length) conditions.push({"recipe.tags":db.command.in(tags)});
+      }
+      if (["荤菜", "素菜"].includes(selected.foodType)) conditions.push({"recipe.classification.foodType":selected.foodType});
+      if (["plain", "hot"].includes(selected.taste)) conditions.push({"recipe.classification.taste":selected.taste});
+      if ([300,500].includes(selected.energy)) conditions.push({"recipe.calories":db.command.gt(0).and(db.command.lte(selected.energy))});
       let request = collection.where(
         conditions.length === 1 ? conditions[0] : db.command.and(conditions),
       );
+      if (event.thumbnails === true && typeof request.field === "function") request = request.field({
+        _id:true, owner:true, author:true, sourceId:true, status:true, publishedAt:true, collectionCount:true,
+        thumbnailSource:true, thumbnailFile:true, "recipe.title":true,"recipe.minutes":true,"recipe.difficulty":true,
+        "recipe.calories":true,"recipe.tags":true,"recipe.classification":true,"recipe.ingredients":true,
+        "recipe.coverFile":true,"recipe.art":true
+      });
       if (event.sort === "popular") request = request.orderBy("collectionCount", "desc");
       request = request.orderBy("publishedAt", "desc").orderBy("_id", "desc");
-      if (offset) request = request.skip(offset);
-      const { data } = await request.limit(50).get();
-      return {
-        recipes: await Promise.all(data.map((r) => publicView(r, OPENID))),
-        hasMore: data.length === 50,
-      };
+      const limit = Number.isInteger(event.limit) && event.limit > 0 ? Math.min(50,event.limit) : 12;
+      const stock = selected.stock;
+      const mainIngredient = typeof selected.mainIngredient === "string" ? require("./domain").name(selected.mainIngredient.slice(0,30)) : "";
+      if (!query && !mainIngredient && !["ready","one","two","expiring"].includes(stock)) {
+        if (offset) request = request.skip(offset);
+        const {data} = await request.limit(limit).get();
+        return {recipes:await Promise.all(data.map(r => publicView(r, OPENID,event.thumbnails === true))), hasMore:data.length === limit, nextOffset:offset + data.length};
+      }
+      const inventory = Array.isArray(event.inventory) ? event.inventory.slice(0,2000) : [];
+      const classify = require("./recipe-stock").index(inventory);
+      let cursor = offset, result = [], more = true;
+      // Fetch only matching output records for image signing.
+      while (more && result.length < limit) {
+        const {data} = await request.skip(cursor).limit(100).get();
+        if (!data.length) {more=false;break;}
+        for (const r of data) {
+          cursor++;
+          const info = classify(r.recipe);
+          const mainMatches = !mainIngredient || info.mainNames.some(name=>name.includes(mainIngredient));
+          const stockMatches = stock === "expiring" ? info.usesExpiring : ["ready","one","two"].includes(stock) ? info.missing === ({ready:0,one:1,two:2})[stock] : true;
+          if (mainMatches && stockMatches && require("./recipe-search").matches(r.recipe,query,(r.author || {}).nickname || "")) result.push(r);
+          if (result.length === limit) break;
+        }
+        if (data.length < 100 && result.length < limit) more=false;
+      }
+      return {recipes:await Promise.all(result.map(r => publicView(r,OPENID,event.thumbnails === true))),hasMore:more,nextOffset:cursor};
+
     }
     if (event.action === "sourceStatus") {
       const id = text(event.id, 100);
       const collectionId = "collect_" + crypto.createHash("sha256").update(OPENID + "|" + id).digest("hex");
-      const proof = await db.collection("kitchens").where({ _id: collectionId }).limit(1).get();
+      const proof = await db.collection("zdyp_kitchens").where({ _id: collectionId }).limit(1).get();
       if (!proof.data.length) return { error: "仅收藏者可查询来源状态" };
       const source = await collection.where({ _id: id }).limit(1).get();
       const status = source.data[0] && source.data[0].status;
@@ -331,7 +401,7 @@ exports.main = async (event) => {
     if (event.action === "publish") {
       const ownerKey = crypto.createHash("sha256").update(OPENID).digest("hex");
       const account = await db
-        .collection("kitchens")
+        .collection("zdyp_kitchens")
         .where({ _id: ownerKey })
         .limit(1)
         .get();
@@ -346,7 +416,7 @@ exports.main = async (event) => {
       const ownSaved = account.data[0] && account.data[0].state && account.data[0].state.recipes.find((r) => r.id === sourceIdCheck);
       if (ownSaved && (ownSaved.originAuthor || ownSaved.publicId || ownSaved.adapted))
         return { error: "收藏及改编食谱仅供私人使用，不能发布到广场" };
-      const recipe = validate(event.recipe);
+      const recipe = require("./recipe-classification").decorate(validate(event.recipe));
       const files = [
         recipe.coverFile,
         ...recipe.stepImages.map((i) => i.coverFile),
@@ -368,7 +438,7 @@ exports.main = async (event) => {
         .update(OPENID + "|" + sourceId)
         .digest("hex");
       const publication = await db.runTransaction(async (tx) => {
-        const reviewRef = tx.collection("kitchens").doc(assessment.id);
+        const reviewRef = tx.collection("zdyp_kitchens").doc(assessment.id);
         let review;
         try {
           review = (await reviewRef.get()).data;
@@ -380,7 +450,7 @@ exports.main = async (event) => {
           (review ? review.status : assessment.status) === "approved"
             ? "approved"
             : "pending";
-        const ref = tx.collection("public_recipes").doc(id);
+        const ref = tx.collection("zdyp_public_recipes").doc(id);
         let previous;
         try {
           previous = (await ref.get()).data;

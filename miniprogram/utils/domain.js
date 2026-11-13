@@ -14,8 +14,22 @@ function name(n) {
 function unit(u) {
   return aliases[String(u || "").trim()] || String(u || "").trim();
 }
-function base(i) {
-  const u = unit(i.unit);
+let ruleMap;
+function setCountRules(rows) {
+  if (!Array.isArray(rows)) return;
+  ruleMap = new Map(rows.filter(r=>r && r.name && r.unit && Array.isArray(r.aliases)).map(r=>[name(r.name),r]));
+}
+function foodUnit(food, raw) {
+  if (!ruleMap) {
+    let saved;
+    try { saved=wx.getStorageSync(require("../config").storageKey("food.countUnits.v1")); } catch (_) {}
+    setCountRules(Array.isArray(saved)?saved:require("../data/count-units"));
+  }
+  const r=ruleMap.get(name(food)), u=unit(raw);
+  return r && (!u || r.aliases.includes(u)) ? r.unit : u;
+}
+function base(i, stockUnits = true) {
+  const u = stockUnits ? foodUnit(i.name,i.unit) : unit(i.unit);
   return {
     name: name(i.name),
     unit: u === "kg" ? "g" : u === "L" ? "ml" : u,
@@ -64,6 +78,38 @@ function requirements(recipe, servings) {
       quantity: (Number(i.quantity) * servings) / recipe.servings,
     })),
   );
+}
+function mainIngredients(recipe) {
+  const { role } = require("./seasonings");
+  return (recipe.ingredients || []).filter((item) => role(item) === "main");
+}
+function mainCount(recipe) {
+  return new Set(mainIngredients(recipe).map((item) => name(item.name)).filter(Boolean)).size;
+}
+function missingMainCount(recipe, inventory) {
+  const missing = check(mainIngredients(recipe), inventory).filter((item) => !item.enough);
+  return new Set(missing.map((item) => item.name)).size;
+}
+// Quantitative needs use normal unit/serving arithmetic. “适量” only tests presence;
+// its shopping quantity is one checklist entry, never a recipe weight or deduction.
+function shoppingNeeds(meals, inventory) {
+  const role=require("./seasonings").role, measured=[], optional=new Set(), spices=new Set();
+  for(const {recipe,servings} of meals) {
+    for(const i of recipe.ingredients) {
+      const n=name(i.name);
+      if(!n)continue;
+      if(role(i)==="seasoning"){spices.add(n);continue;}
+      if(role(i)==="extra" && (i.unit==="适量" || !(Number(i.quantity)>0))){optional.add(n);continue;}
+      measured.push({...i,quantity:Number(i.quantity)*servings/(recipe.servings||1)});
+    }
+  }
+  const needs=check(measured,inventory);
+  for(const n of optional) {
+    if(needs.some(i=>i.name===n))continue;
+    const enough=inventory.some(i=>name(i.name)===n && Number(i.quantity)>0);
+    needs.push({name:n,unit:"适量",quantity:1,enough,missing:enough?0:1});
+  }
+  return {needs,spices:[...spices]};
 }
 function check(items, inventory) {
   const stock = aggregate(inventory);
@@ -125,7 +171,7 @@ function eatingDays(firstRecipeAt, now = Date.now()) {
   return day(now) - day(firstRecipeAt) + 1;
 }
 module.exports = {
-  eatingDays,
+  foodUnit, setCountRules, eatingDays,
   storedDays,
   mealTime,
   name,
@@ -136,7 +182,7 @@ module.exports = {
   today,
   days,
   aggregate,
-  requirements,
+  requirements, mainIngredients, mainCount, missingMainCount, shoppingNeeds,
   check,
   consume,
 };
