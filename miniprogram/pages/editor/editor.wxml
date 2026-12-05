@@ -67,23 +67,11 @@
     </view>
     <view class="field">
       <text class="label">每份热量</text>
-      <view class="row gap">
-        <view class="chip {{calorieMode==='auto'?'active':''}}" data-value="auto" bindtap="calorieMode">按食材和做法估算</view>
-        <view class="chip {{calorieMode==='manual'?'active':''}}" data-value="manual" bindtap="calorieMode">自己填写</view>
-      </view>
-      <input
-        wx:if="{{calorieMode==='manual'}}"
-        type="digit"
-        value="{{calories}}"
-        data-field="calories"
-        bindinput="field"
-        placeholder="每份多少千卡"
-        placeholder-style="color: #9B8570;"/>
-      <view wx:else="" class="nutrition-box">
+      <view class="nutrition-box">
         <view wx:if="{{estimate.complete}}">约 {{estimate.calories}} 千卡 / 份</view>
-        <view wx:else="">已知食材约 {{estimate.partial}} 千卡 / 份，待补全</view>
-        <view wx:for="{{estimate.missing}}" wx:key="index" class="muted">{{item.name||'食材'}}：{{item.reason}}</view>
-        <view class="note">热量仅供参考，调料不逐项计入。识别做法：{{estimate.method}}；{{estimate.assumedOilGrams?'采用默认用油补偿，实际热量会因用量变化。':'未额外补偿用油热量。'}}</view>
+        <view wx:elif="{{estimate.partial}}">约 {{estimate.partial}} 千卡 / 份（部分食材）</view>
+        <view wx:else="">填写食材后自动估算</view>
+        <view class="note">按食材用量和做法估算，仅供参考</view>
       </view>
     </view>
   </block>
@@ -124,23 +112,8 @@
         <text class="close" data-index="{{index}}" bindtap="removeRow">×</text>
       </view>
       <view wx:if="{{item.unitHint}}" class="warning">{{item.unitHint}}</view>
-      <view class="row gap ingredient-extra" wx:if="{{mode==='recipe'}}">
-        <picker range="{{foodNames}}" data-index="{{index}}" bindchange="foodMatch">
-          <view class="food-match">{{item.nutritionId?'已手动匹配食材库':'匹配食材库'}} ⌄</view>
-        </picker>
-        <input
-          class="weight-input"
-          type="digit"
-          placeholder="可食重量 / 克（选填）"
-          value="{{item.grams||''}}"
-          data-index="{{index}}"
-          data-field="grams"
-          bindinput="ingredient"
-          placeholder-style="color: #9B8570;"/>
-      </view>
     </view>
     <button class="link" bindtap="addRow">＋ 再加一种</button>
-    <view class="note">重量建议用 g / kg，体积用 ml / L，其余可用个、根等。</view>
   </view>
   <block wx:if="{{mode==='recipe'}}">
     <button class="link" bindtap="detectSeasonings">从做法提取辅料和调料</button>
@@ -162,7 +135,7 @@
       <view class="step-editor" wx:for="{{stepRows}}" wx:key="key">
         <view class="step-heading" data-key="{{item.key}}" bindtap="selectStep"><text class="step-index">{{index+1}}</text><text class="grow">{{activeStep===item.key||expandAll?'步骤 '+(index+1):(item.text||'待填写')}}</text><text>{{activeStep===item.key||expandAll?'⌃':'⌄'}}</text></view>
         <view class="step-content" wx:if="{{activeStep===item.key||expandAll}}">
-          <textarea id="step-input-{{index}}" value="{{item.text}}" data-key="{{item.key}}" data-index="{{index}}" adjust-position="{{false}}" bindfocus="focusStepInput" bindkeyboardheightchange="stepKeyboard" bindinput="stepText" bindblur="blurStepInput" maxlength="2000" auto-height="{{false}}" cursor-spacing="24" placeholder="描述这一步怎么做" placeholder-style="color:#9B8570"/>
+          <textarea id="step-input-{{index}}" value="{{item.text}}" data-key="{{item.key}}" data-index="{{index}}" adjust-position="{{true}}" bindfocus="focusStepInput" bindkeyboardheightchange="stepKeyboard" bindinput="stepText" bindblur="blurStepInput" maxlength="2000" auto-height="{{false}}" cursor-spacing="24" placeholder="描述这一步怎么做" placeholder-style="color:#9B8570"/>
           <image wx:if="{{item.coverSrc}}" class="step-photo" src="{{item.coverSrc}}" mode="aspectFill" data-src="{{item.coverSrc}}" bindtap="previewStep"/>
           <view wx:if="{{item.coverSrc}}" class="note">点击缩略图查看大图</view>
           <view class="step-tools"><button class="link" data-key="{{item.key}}" data-source="camera" bindtap="chooseStepImage" disabled="{{uploading}}">拍步骤图</button><button class="link" data-key="{{item.key}}" data-source="album" bindtap="chooseStepImage" disabled="{{uploading}}">从相册选</button><button wx:if="{{item.coverSrc}}" class="link" data-key="{{item.key}}" bindtap="removeStepImage" disabled="{{uploading}}">移除图片</button><button class="link danger" data-key="{{item.key}}" bindtap="removeStep" disabled="{{uploading}}">删除此步</button></view>

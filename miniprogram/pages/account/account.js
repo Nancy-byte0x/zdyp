@@ -63,6 +63,9 @@ Page({
   books() {
     ui.requireProfile(this, () => ui.go("books"));
   },
+  foods() {
+    if (this.data.isAdmin) ui.go("foods");
+  },
   review() {
     ui.go("review");
   },

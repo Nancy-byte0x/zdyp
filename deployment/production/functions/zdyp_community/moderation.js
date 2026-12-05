@@ -92,7 +92,7 @@ async function assess(cloud, db, openid, recipe, options = {}) {
     ),
   ];
   if (files.length > 6) reasons.push("图片较多，完整内容需人工复核");
-  for (const [index, file] of files.entries()) {
+  const inspectImage = async ([index, file]) => {
     let allowed =
       file.startsWith("cloud://") && file.includes("/covers/" + owner + "/");
     if (!allowed && !(options.authorizedFiles && options.authorizedFiles.has(file))) {
@@ -112,7 +112,7 @@ async function assess(cloud, db, openid, recipe, options = {}) {
       allowed = !!found.data.length;
     }
     if (!allowed && !(options.authorizedFiles && options.authorizedFiles.has(file))) throw Error("图片来源无法验证，请重新上传自己的照片");
-    if (index >= 6) continue;
+    if (index >= 6) return;
     try {
       const downloaded = await cloud.downloadFile({ fileID: file });
       if (
@@ -120,7 +120,7 @@ async function assess(cloud, db, openid, recipe, options = {}) {
         downloaded.fileContent.length > 1024 * 1024
       ) {
         reasons.push("图片超过检测尺寸，需人工复核");
-        continue;
+        return;
       }
       const res = await cloud.openapi.security.imgSecCheck({
         media: {
@@ -136,6 +136,11 @@ async function assess(cloud, db, openid, recipe, options = {}) {
           String(e.errCode || e.errcode || e.code || "服务暂不可用"),
       );
     }
+  };
+  const entries = [...files.entries()];
+  // Bound concurrency to avoid serial download + safety-check round trips.
+  for (let start=0; start<entries.length; start+=3) {
+    await Promise.all(entries.slice(start,start+3).map(inspectImage));
   }
   const status = reasons.length ? "pending" : "approved";
   const savedStatus = await db.runTransaction(async (tx) => {

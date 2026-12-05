@@ -1,0 +1,699 @@
+{
+  "date": "2026-12-03",
+  "status": "production_deployed_and_real_read_write_paths_measured_with_explicit_remaining_coverage",
+  "method": "微信开发者工具实际SDK调用，客户端计时；每条路径3次，无并发压测，首样本不等同强制冷启动，未测物理手机移动网络。",
+  "results": {
+    "expanded": {
+      "environment": "zdyp-d3going40edb34a58",
+      "at": "2026-12-03T15:22:54.249Z",
+      "summary": {
+        "kitchen.identity": {
+          "samples": 3,
+          "minMs": 404,
+          "maxMs": 1959,
+          "meanMs": 927,
+          "successful": 3,
+          "errors": []
+        },
+        "kitchen.read": {
+          "samples": 3,
+          "minMs": 416,
+          "maxMs": 684,
+          "meanMs": 509,
+          "successful": 3,
+          "errors": []
+        },
+        "kitchen.foods": {
+          "samples": 3,
+          "minMs": 445,
+          "maxMs": 580,
+          "meanMs": 501,
+          "successful": 3,
+          "errors": []
+        },
+        "kitchen.tags": {
+          "samples": 3,
+          "minMs": 369,
+          "maxMs": 490,
+          "meanMs": 426,
+          "successful": 3,
+          "errors": []
+        },
+        "kitchen.recipeFilters": {
+          "samples": 3,
+          "minMs": 381,
+          "maxMs": 401,
+          "meanMs": 390,
+          "successful": 3,
+          "errors": []
+        },
+        "community.list": {
+          "samples": 3,
+          "minMs": 661,
+          "maxMs": 1034,
+          "meanMs": 832,
+          "successful": 3,
+          "errors": []
+        },
+        "community.bookList": {
+          "samples": 3,
+          "minMs": 380,
+          "maxMs": 409,
+          "meanMs": 399,
+          "successful": 3,
+          "errors": []
+        },
+        "community.adminStatus": {
+          "samples": 3,
+          "minMs": 341,
+          "maxMs": 418,
+          "meanMs": 369,
+          "successful": 3,
+          "errors": []
+        },
+        "community.reviewList": {
+          "samples": 3,
+          "minMs": 380,
+          "maxMs": 469,
+          "meanMs": 411,
+          "successful": 3,
+          "errors": []
+        },
+        "kitchen.publicCovers": {
+          "samples": 3,
+          "minMs": 472,
+          "maxMs": 717,
+          "meanMs": 588,
+          "successful": 3,
+          "errors": []
+        },
+        "community.checkRecipe": {
+          "samples": 3,
+          "minMs": 336,
+          "maxMs": 374,
+          "meanMs": 359,
+          "successful": 3,
+          "errors": []
+        },
+        "community.bookGet": {
+          "samples": 3,
+          "minMs": 512,
+          "maxMs": 572,
+          "meanMs": 539,
+          "successful": 3,
+          "errors": []
+        },
+        "community.get": {
+          "samples": 3,
+          "minMs": 485,
+          "maxMs": 537,
+          "meanMs": 512,
+          "successful": 3,
+          "errors": []
+        },
+        "community.comments": {
+          "samples": 3,
+          "minMs": 411,
+          "maxMs": 573,
+          "meanMs": 468,
+          "successful": 3,
+          "errors": []
+        },
+        "community.sourceStatus": {
+          "samples": 3,
+          "minMs": 385,
+          "maxMs": 403,
+          "meanMs": 396,
+          "successful": 0,
+          "errors": [
+            "仅收藏者可查询来源状态"
+          ]
+        }
+      }
+    },
+    "production": {
+      "environment": "zdyp-prod-d0gzusqfpcaf7777a",
+      "at": "2026-12-03T15:25:47.757Z",
+      "summary": {
+        "kitchen.identity": {
+          "samples": 3,
+          "minMs": 102,
+          "maxMs": 1382,
+          "meanMs": 535,
+          "successful": 3,
+          "errors": []
+        },
+        "kitchen.read": {
+          "samples": 3,
+          "minMs": 146,
+          "maxMs": 404,
+          "meanMs": 233,
+          "successful": 3,
+          "errors": []
+        },
+        "kitchen.foods": {
+          "samples": 3,
+          "minMs": 209,
+          "maxMs": 269,
+          "meanMs": 232,
+          "successful": 3,
+          "errors": []
+        },
+        "kitchen.tags": {
+          "samples": 3,
+          "minMs": 286,
+          "maxMs": 371,
+          "meanMs": 339,
+          "successful": 3,
+          "errors": []
+        },
+        "kitchen.recipeFilters": {
+          "samples": 3,
+          "minMs": 271,
+          "maxMs": 338,
+          "meanMs": 303,
+          "successful": 3,
+          "errors": []
+        },
+        "community.list": {
+          "samples": 3,
+          "minMs": 528,
+          "maxMs": 2052,
+          "meanMs": 1059,
+          "successful": 3,
+          "errors": []
+        },
+        "community.bookList": {
+          "samples": 3,
+          "minMs": 133,
+          "maxMs": 144,
+          "meanMs": 137,
+          "successful": 3,
+          "errors": []
+        },
+        "community.adminStatus": {
+          "samples": 3,
+          "minMs": 92,
+          "maxMs": 104,
+          "meanMs": 97,
+          "successful": 3,
+          "errors": []
+        },
+        "community.reviewList": {
+          "samples": 3,
+          "minMs": 123,
+          "maxMs": 153,
+          "meanMs": 139,
+          "successful": 3,
+          "errors": []
+        },
+        "kitchen.publicCovers": {
+          "samples": 3,
+          "minMs": 260,
+          "maxMs": 306,
+          "meanMs": 288,
+          "successful": 3,
+          "errors": []
+        },
+        "community.bookGet": {
+          "samples": 3,
+          "minMs": 293,
+          "maxMs": 319,
+          "meanMs": 302,
+          "successful": 3,
+          "errors": []
+        },
+        "community.get": {
+          "samples": 3,
+          "minMs": 193,
+          "maxMs": 318,
+          "meanMs": 266,
+          "successful": 3,
+          "errors": []
+        },
+        "community.comments": {
+          "samples": 3,
+          "minMs": 161,
+          "maxMs": 238,
+          "meanMs": 195,
+          "successful": 3,
+          "errors": []
+        },
+        "community.sourceStatus": {
+          "samples": 3,
+          "minMs": 173,
+          "maxMs": 181,
+          "meanMs": 176,
+          "successful": 3,
+          "errors": []
+        }
+      }
+    },
+    "productionAfter": {
+      "environment": "zdyp-prod-d0gzusqfpcaf7777a",
+      "at": "2026-12-04T04:53:59.247Z",
+      "summary": {
+        "kitchen.identity": {
+          "samples": 3,
+          "minMs": 106,
+          "maxMs": 1244,
+          "meanMs": 488,
+          "successful": 3
+        },
+        "kitchen.read": {
+          "samples": 3,
+          "minMs": 183,
+          "maxMs": 301,
+          "meanMs": 223,
+          "successful": 3
+        },
+        "kitchen.foods": {
+          "samples": 3,
+          "minMs": 187,
+          "maxMs": 223,
+          "meanMs": 200,
+          "successful": 3
+        },
+        "kitchen.tags": {
+          "samples": 3,
+          "minMs": 140,
+          "maxMs": 144,
+          "meanMs": 142,
+          "successful": 3
+        },
+        "kitchen.recipeFilters": {
+          "samples": 3,
+          "minMs": 143,
+          "maxMs": 145,
+          "meanMs": 144,
+          "successful": 3
+        },
+        "community.list": {
+          "samples": 3,
+          "minMs": 482,
+          "maxMs": 1953,
+          "meanMs": 978,
+          "successful": 3
+        },
+        "community.bookList": {
+          "samples": 3,
+          "minMs": 157,
+          "maxMs": 227,
+          "meanMs": 183,
+          "successful": 3
+        },
+        "community.adminStatus": {
+          "samples": 3,
+          "minMs": 95,
+          "maxMs": 195,
+          "meanMs": 136,
+          "successful": 3
+        },
+        "community.reviewList": {
+          "samples": 3,
+          "minMs": 130,
+          "maxMs": 156,
+          "meanMs": 145,
+          "successful": 3
+        },
+        "kitchen.publicCovers": {
+          "samples": 3,
+          "minMs": 239,
+          "maxMs": 307,
+          "meanMs": 284,
+          "successful": 3
+        },
+        "community.bookGet": {
+          "samples": 3,
+          "minMs": 305,
+          "maxMs": 330,
+          "meanMs": 314,
+          "successful": 3
+        },
+        "community.get": {
+          "samples": 3,
+          "minMs": 291,
+          "maxMs": 317,
+          "meanMs": 307,
+          "successful": 3
+        },
+        "community.comments": {
+          "samples": 3,
+          "minMs": 168,
+          "maxMs": 261,
+          "meanMs": 202,
+          "successful": 3
+        },
+        "community.sourceStatus": {
+          "samples": 3,
+          "minMs": 167,
+          "maxMs": 266,
+          "meanMs": 200,
+          "successful": 3
+        }
+      }
+    }
+  },
+  "sameStateWrite": [
+    {
+      "name": "kitchen",
+      "action": "write_same_state",
+      "sample": 0,
+      "ms": 819,
+      "error": null
+    },
+    {
+      "name": "kitchen",
+      "action": "write_same_state",
+      "sample": 1,
+      "ms": 697,
+      "error": null
+    },
+    {
+      "name": "kitchen",
+      "action": "write_same_state",
+      "sample": 2,
+      "ms": 590,
+      "error": null
+    }
+  ],
+  "observedOutlier": {
+    "action": "kitchen.identity",
+    "ms": 3636,
+    "file": "optimized.json",
+    "note": "早期批次出现一次超过3秒，不隐藏该样本。"
+  },
+  "limitations": [
+    "checkRecipe仅已有食谱审核路径，不能代表新内容安全检测耗时",
+    "write为每次新读版本后写回同一状态，内容不变、revision递增，冲突拒绝；不代表新增含多图食谱",
+    "正式环境只读测量，尚未部署本轮优化，不能和开发环境直接计算提速比例",
+    "没有有效的优化前同条件基线，不报告提速百分比",
+    "首屏导航就绪不等同冷启动、身份校验和云数据全部就绪",
+    "部署后正式接口每条3次；测试写入多为单次，不能作为P95或高并发达标证明。"
+  ],
+  "untestedSuccessPaths": [
+    "新微信会话完整登录耗时",
+    "跨用户收藏成功",
+    "人工审核决定成功",
+    "正式上传签名及二进制完整链路",
+    "真机大图压缩及新内容多图安全检测",
+    "迁移维护操作刻意不执行"
+  ],
+  "deployment": {
+    "development": "kitchen/community 已部署",
+    "production": "2026-12-04 zdyp_kitchen、zdyp_community 部署成功，14条读取路径共42次部署后请求成功，范围95～1953ms"
+  },
+  "changes": [
+    "已有隐私探针快速确认初始化，减少冷启动重复建集合和查询",
+    "已初始化标签和筛选直接返回，跳过无效迁移事务和重复读取",
+    "食材目录初始化完整时复用首次查询",
+    "安全图片检测最多3张并行，检查和失败复核规则保留",
+    "上传复用已验证当前身份，缺失时回退云端查询",
+    "全局同步不阻塞页面展示"
+  ],
+  "tests": [
+    "npm test",
+    "npm run test:production",
+    "api-performance.test.js",
+    "recipe-filter-scale.test.js（1000道本地计算9.9ms，不含网络渲染）",
+    "books.test.js",
+    "menu-cooking.test.js",
+    "parser-numbered.test.js",
+    "scripts/check.js"
+  ],
+  "homeNavigationProbe": {
+    "navigationToDataReadyMs": 3171,
+    "identityChecking": false,
+    "recipes": 2,
+    "targetMet": false,
+    "note": "单次开发者工具导航样本，非冷启动或真机测量"
+  },
+  "followup": {
+    "date": "2026-12-04",
+    "authorization": "成功；统一 XDG_CONFIG_HOME=/tmp/.config",
+    "testScope": "用户授权在开发/体验环境测试写入，正式环境只读",
+    "cleanup": "已验证私有测试食谱和测试食谱本列表均无残留；测试发布随私有删除被撤下；审核、评论和撤销元数据保留，不宣称物理删除全部测试文档；二进制测试图片已删，uploadPhoto产生的一张极小PNG因STORAGE_EXCEED_AUTHORITY未删，待管理员存储清理。",
+    "completed": [
+      "测试环境新食谱保存、审核、发布",
+      "测试评论发送和读取",
+      "食谱本创建、处理、阅读、关闭及删除"
+    ],
+    "remaining": [
+      "跨用户收藏成功路径需要第二个微信身份，当前已验证收藏本人被正确拒绝",
+      "人工审核决定成功路径尚未构造待审样本",
+      "手机真实大图、多图压缩和保存完整耗时",
+      "首屏冷启动和移动网络长尾复测"
+    ]
+  },
+  "writeFlow": {
+    "environment": "zdyp-d3going40edb34a58",
+    "rows": [
+      {
+        "name": "kitchen",
+        "action": "read",
+        "ms": 449,
+        "error": null,
+        "conflict": false
+      },
+      {
+        "name": "kitchen",
+        "action": "read",
+        "ms": 459,
+        "error": null,
+        "conflict": false
+      },
+      {
+        "name": "kitchen",
+        "action": "write",
+        "ms": 729,
+        "error": null,
+        "conflict": false
+      },
+      {
+        "name": "community",
+        "action": "checkRecipe",
+        "ms": 461,
+        "error": null,
+        "conflict": false
+      },
+      {
+        "name": "community",
+        "action": "publish",
+        "ms": 705,
+        "error": null,
+        "conflict": false
+      },
+      {
+        "name": "community",
+        "action": "get",
+        "ms": 688,
+        "error": null,
+        "conflict": false
+      },
+      {
+        "name": "community",
+        "action": "collect",
+        "ms": 496,
+        "error": "这是你发布的食谱",
+        "conflict": false,
+        "expectedRejection": true
+      },
+      {
+        "name": "community",
+        "action": "comment",
+        "ms": 1266,
+        "error": null,
+        "conflict": false
+      },
+      {
+        "name": "community",
+        "action": "comments",
+        "ms": 490,
+        "error": null,
+        "conflict": false
+      },
+      {
+        "name": "community",
+        "action": "bookCreate",
+        "ms": 1243,
+        "error": null,
+        "conflict": false
+      },
+      {
+        "name": "community",
+        "action": "bookProcess",
+        "ms": 2133,
+        "error": null,
+        "conflict": false
+      },
+      {
+        "name": "community",
+        "action": "bookGet",
+        "ms": 519,
+        "error": null,
+        "conflict": false
+      },
+      {
+        "name": "community",
+        "action": "bookClose",
+        "ms": 386,
+        "error": null,
+        "conflict": false
+      },
+      {
+        "name": "community",
+        "action": "bookDelete",
+        "ms": 534,
+        "error": null,
+        "conflict": false
+      },
+      {
+        "name": "kitchen",
+        "action": "read",
+        "ms": 499,
+        "error": null,
+        "conflict": false
+      },
+      {
+        "name": "kitchen",
+        "action": "write",
+        "ms": 877,
+        "error": null,
+        "conflict": false
+      }
+    ],
+    "ids": {
+      "recipe": "perf_1796360115511",
+      "publicId": "e91208100c27d5b1d96cbf8a72e943fd30378fc2fff44d25e6cf0465a9792034",
+      "bookId": "book_e91208100c27d5b1d96cbf8a72e943fd30378fc2fff44d25e6cf0465a9792034"
+    },
+    "cleanup": "移除测试私有食谱、撤下测试公开食谱、删除食谱本快照；审核/收藏/评论及撤销元数据仍保留待管理清理"
+  },
+  "firstNewRecipeFlow": {
+    "environment": "zdyp-d3going40edb34a58",
+    "rows": [
+      {
+        "name": "kitchen",
+        "action": "read",
+        "ms": 499,
+        "error": null,
+        "conflict": false
+      },
+      {
+        "name": "kitchen",
+        "action": "read",
+        "ms": 485,
+        "error": null,
+        "conflict": false
+      },
+      {
+        "name": "kitchen",
+        "action": "write",
+        "ms": 653,
+        "error": null,
+        "conflict": false
+      },
+      {
+        "name": "community",
+        "action": "checkRecipe",
+        "ms": 2623,
+        "error": null,
+        "conflict": false
+      },
+      {
+        "name": "community",
+        "action": "publish",
+        "ms": 786,
+        "error": null,
+        "conflict": false
+      },
+      {
+        "name": "community",
+        "action": "get",
+        "ms": 627,
+        "error": null,
+        "conflict": false
+      },
+      {
+        "name": "community",
+        "action": "collect",
+        "ms": 535,
+        "error": "这是你发布的食谱",
+        "conflict": false
+      },
+      {
+        "stage": "workflow",
+        "error": "这是你发布的食谱"
+      },
+      {
+        "name": "kitchen",
+        "action": "read",
+        "ms": 490,
+        "error": null,
+        "conflict": false
+      },
+      {
+        "name": "kitchen",
+        "action": "write",
+        "ms": 1698,
+        "error": null,
+        "conflict": false
+      }
+    ],
+    "ids": {
+      "recipe": "perf_1796360033358",
+      "publicId": "735633703660bcb6f329f10b139d94adcb0bc685248f4c86c048d75494696eff"
+    },
+    "cleanup": "移除测试私有食谱、撤下测试公开食谱、删除食谱本快照；审核/收藏/评论及撤销元数据仍保留待管理清理"
+  },
+  "cleanupVerification": {
+    "environment": "zdyp-d3going40edb34a58",
+    "remainingPrivateFixtures": 0,
+    "extraPrivateRemoved": 0,
+    "extraBooksDeleted": 0,
+    "remainingTestBooks": 0
+  },
+  "mediaAndProfileProbe": {
+    "environment": "zdyp-d3going40edb34a58",
+    "rows": [
+      {
+        "action": "read",
+        "ms": 443,
+        "error": null
+      },
+      {
+        "action": "profile",
+        "ms": 1988,
+        "error": null
+      },
+      {
+        "action": "uploadPhoto",
+        "ms": 720,
+        "error": null
+      },
+      {
+        "action": "binaryUpload",
+        "ms": 911
+      },
+      {
+        "action": "verifyPhoto",
+        "ms": 752,
+        "error": null
+      },
+      {
+        "stage": "fileCleanup",
+        "status": [
+          {
+            "status": 1,
+            "errMsg": "STORAGE_EXCEED_AUTHORITY"
+          },
+          {
+            "status": 0,
+            "errMsg": "ok"
+          }
+        ]
+      }
+    ],
+    "note": "上传样本为1像素PNG，不代表手机2-20MB原图压缩和多图完整保存耗时"
+  }
+}

@@ -1,0 +1,29 @@
+<view class="page">
+  <view wx:if="{{loading}}" class="note section">加载中…</view>
+  <view wx:if="{{error}}" class="warning section">{{error}}<button class="link" bindtap="load">重试</button></view>
+  <block wx:if="{{allowed}}">
+    <view class="row between"><view class="heading">食材库</view><button class="link" bindtap="add">＋ 新增食材</button></view>
+    <input class="search" placeholder="搜索名称或别名" value="{{query}}" bindinput="search"/>
+    <view class="small muted">{{count}} 种食材</view>
+    <view class="food-row row" wx:for="{{visible}}" wx:key="key" data-key="{{item.key}}" bindtap="edit">
+      <image src="{{item.src}}" mode="aspectFit"/><view class="grow"><view>{{item.name}}</view><view class="small muted">{{item.category}} · {{item.kcal100g===null?'热量未设置':item.kcal100g+' 千卡/100g'}}</view></view><text class="muted">编辑 ›</text>
+    </view>
+    <button wx:if="{{more}}" class="link" bindtap="more">加载更多</button>
+  </block>
+</view>
+<view wx:if="{{editing && allowed}}" class="overlay" bindtap="close">
+  <view class="sheet food-sheet" catchtap="stop">
+    <view class="row between"><view class="heading">{{editingExisting?'编辑食材':'添加食材'}}</view><button class="close" bindtap="close" disabled="{{busy}}">×</button></view>
+    <scroll-view scroll-y="{{true}}" class="food-form">
+      <view class="field"><text class="label">名称</text><input value="{{form.name}}" data-field="name" bindinput="field" maxlength="30"/></view>
+      <view class="field"><text class="label">别名</text><input value="{{form.aliasesText}}" data-field="aliasesText" bindinput="field" maxlength="930" placeholder="多个别名用逗号分隔"/></view>
+      <view class="field"><text class="label">分类</text><picker range="{{categories}}" value="{{categoryIndex}}" bindchange="category"><view class="picker">{{form.category}} ⌄</view></picker></view>
+      <view class="field"><text class="label">每100克热量（千卡）</text><input type="digit" value="{{form.kcal100g}}" data-field="kcal100g" bindinput="field" placeholder="可暂留空"/></view>
+      <view class="field"><text class="label">生熟状态</text><input value="{{form.state}}" data-field="state" bindinput="field" maxlength="60" placeholder="例如：生、干、熟"/></view>
+      <view class="field"><text class="label">数据来源</text><input value="{{form.source}}" data-field="source" bindinput="field" maxlength="200" placeholder="例如：包装营养表"/></view>
+      <view class="row between field"><text>食材图标</text><image class="selected-icon" src="/assets/{{form.art}}.png" mode="aspectFit" bindtap="icons"/><button class="link" bindtap="icons">选择图标</button></view>
+      <view wx:if="{{iconPicker}}" class="icon-grid"><image wx:for="{{arts}}" wx:key="art" src="{{item.src}}" data-art="{{item.art}}" bindtap="icon" mode="aspectFit"/></view>
+    </scroll-view>
+    <button class="btn food-save" bindtap="save" loading="{{busy}}" disabled="{{busy}}">保存</button>
+  </view>
+</view>

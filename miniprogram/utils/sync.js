@@ -150,7 +150,7 @@ function sync(choice) {
     again = true;
     return flight;
   }
-  if (wx.showLoading) wx.showLoading({ title: "加载中", mask: false });
+  // Pages render immediately; background synchronization must not hold a global loading overlay.
   flight = run(choice)
     .catch((e) => {
       setStatus("error", e.message || "同步未完成，改动已保存在本机");
@@ -158,7 +158,6 @@ function sync(choice) {
     })
     .finally(() => {
       flight = null;
-      if (wx.hideLoading) wx.hideLoading();
       if (status.kind === "conflict" && wx.showActionSheet) showStatus();
       else if (status.kind === "error" && wx.showToast)
         wx.showToast({ title: "加载失败，请检查网络后重试", icon: "none" });

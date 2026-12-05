@@ -15,6 +15,13 @@ const empty = () => ({
 });
 async function prepare() {
   if (prepared) return;
+  // Existing environments are initialized once, not recreated on every cold start.
+  try {
+    const probe = await db.collection("zdyp_kitchens").doc("_privacy_probe").get();
+    if (probe.data && probe.data.purpose === "non-sensitive permission probe") { prepared = true; return; }
+  } catch (error) {
+    if (!/not exist|not found|不存在/i.test(error.message || error.errMsg || "")) throw error;
+  }
   await Promise.all(
     [
       "zdyp_kitchens",
@@ -147,6 +154,7 @@ exports.main = async (event) => {
       return {fileID:saved.fileID};
     }
     await prepare();
+    if (["foodAdminList", "foodAdminSave"].includes(event.action)) return await require("./food-admin").handle(cloud, db, OPENID, event);
     if (event.action === "read") {
       const record = await document(owner);
       return {
@@ -255,6 +263,13 @@ exports.main = async (event) => {
         seeds = event.action === "recipeFilters"
           ? require("./recipe-filters.json") : require("./tags.json");
       const existing = await table.limit(100).get();
+      const initialized = seeds.every(seed => existing.data.some(row => row._id === seed.id));
+      const solo = existing.data.find(row => row._id === "solo");
+      const stock = existing.data.find(row => row._id === "stock");
+      const layoutReady = seeds.every(seed => existing.data.some(row => row._id === seed.id && row.filterLayoutVersion === 2));
+      const tasteReady = !(existing.data.find(row => row._id === "taste")?.options || []).some(o => o.id === "mild" || o.name === "麻辣");
+      if (initialized && (event.action === "tags" ? solo && solo.soloRecommendationDisabledV1 : layoutReady && tasteReady && stock && stock.expiringFilterMigrated && stock.stockOrderVersion === 1))
+        return {items:existing.data.filter(t => event.action === "recipeFilters" ? t.type === "recipeFilter" : t.type !== "recipeFilter")};
       if (event.action === "recipeFilters") {
         await Promise.all(seeds.map(async seed => {
           const current = existing.data.find(item => item._id === seed.id);
@@ -312,7 +327,7 @@ exports.main = async (event) => {
       ) };
     }
     if (event.action === "foods") {
-      const existing = await db.collection("zdyp_foods").limit(100).get();
+      const existing = {data:await require("./food-admin").rows(db)};
       {
         const ids = new Set(existing.data.map((f) => f._id));
         for (const f of foods) {
@@ -336,7 +351,8 @@ exports.main = async (event) => {
         try {await db.collection("zdyp_foods").add({data:{_id:meatVisualId,type:"meatVisuals",items:require("./meat-visuals.json")}});}
         catch(error){const saved=await db.collection("zdyp_foods").doc(meatVisualId).get();if(!saved.data)throw error;}
       }
-      const result = await db.collection("zdyp_foods").limit(100).get();
+      const complete = foods.every(f => existing.data.some(row => row._id === f.id)) && [ruleId,visualId,meatVisualId].every(id => existing.data.some(row => row._id === id));
+      const result = complete ? existing : {data:await require("./food-admin").rows(db)};
       const config=result.data.find(f=>f._id===ruleId);
       const items = result.data.filter(f=>f._id!==ruleId && f._id!==visualId && f._id!==meatVisualId).map(({ _id, ...f }) => f);
       const files = items
@@ -408,7 +424,7 @@ exports.main = async (event) => {
     console.error("kitchen", e);
     return {
       error:
-        e.message && /内容包含敏感词|内容安全检测|格式|数量|封面|容量|版本|存放|记录/.test(e.message)
+        e.message && /内容包含敏感词|内容安全检测|格式|数量|封面|容量|版本|存放|记录|食材|别名|分类|图标|热量|名称/.test(e.message)
           ? e.message
           : "云厨房连接失败，请检查环境、云函数和数据库配置。",
     };

@@ -6,21 +6,26 @@ function all() {
   if (cache) return cache;
   try {
     const saved = wx.getStorageSync(FOOD_KEY);
-    if (Array.isArray(saved) && saved.length) return (cache = saved);
+    if (Array.isArray(saved) && saved.length) return (cache = mergeCatalogue(saved));
   } catch (e) {}
   return bundled;
 }
 function set(items) {
   if (!Array.isArray(items) || !items.length) return;
-  cache = items;
+  cache = mergeCatalogue(items);
   wx.setStorageSync(FOOD_KEY, items);
 }
+function mergeCatalogue(items) {
+  return [...items, ...bundled.filter(f => !items.some(item => item.id === f.id))];
+}
 function match(name, id) {
-  return all().find((f) =>
-    id
-      ? f.id === id
-      : f.name === d.name(name) || (f.aliases || []).includes(d.name(name)),
-  );
+  const value=d.name(name);
+  const items=all();
+  const found=items.find(f=>id ? f.id===id : f.name===value || (f.aliases || []).includes(value));
+  if(found)return found;
+  const fallback=bundled.find(f=>f.name===value || (f.aliases || []).includes(value));
+  const current=fallback && items.find(f=>f.id===fallback.id);
+  return current && current.managed ? undefined : current || fallback;
 }
 const VISUAL_KEY=require("../config").storageKey("food.produceVisuals.v1");
 let visuals;
@@ -53,6 +58,7 @@ function setMeatVisuals(items) {
 }
 function category(name,fallback) {
   const visual=produceVisual(name) || meatVisual(name), food=match(name);
+  if(food && food.managed)return food.category === "主食" ? "其他" : food.category;
   if(visual)return visual.category;
   if(food && food.category)return food.category === "主食" ? "其他" : food.category;
   const value=d.name(name);
@@ -64,6 +70,7 @@ function category(name,fallback) {
 function art(name, storedCategory) {
   const f = match(name);
   const visual=produceVisual(name) || meatVisual(name);
+  if (f && f.managed) return f.imageUrl || "/assets/"+f.art+".png";
   if (visual) return f && f.imageUrl || "/assets/"+visual.art+".png";
   if (f) return f.imageUrl || "/assets/" + f.art + ".png";
   return (
@@ -89,21 +96,18 @@ function estimate(items, servings, steps = "") {
   let total = 0;
   const missing = [];
   items.forEach((i) => {
-    const f = match(i.name, i.nutritionId);
+    const f = match(i.name);
     const base = d.base(i, false);
-    const grams =
-      Number(i.grams) > 0
-        ? Number(i.grams)
-        : base.unit === "g"
-          ? base.quantity
-          : 0;
-    const unitGrams = f && f.gramsPerUnit && Number(f.gramsPerUnit[base.unit]);
+    const grams = base.unit === "g" ? base.quantity : 0;
+    // Count weights are product heuristics, not measured edible weights.
+    const defaults = {鸡蛋:{个:50},番茄:{个:150},土豆:{个:200},洋葱:{个:200},胡萝卜:{根:100},黄瓜:{根:200},茄子:{根:200},青椒:{个:80},香菜:{把:30,根:30,个:30},面条:{把:100,碗:200},米饭:{碗:150}};
+    const unitGrams = f && Number((f.gramsPerUnit || {})[base.unit] || (defaults[f.name] || {})[base.unit]);
     const weight = grams || (unitGrams > 0 ? unitGrams * base.quantity : 0);
     const volumeCalories = f && base.unit === "ml" && Number.isFinite(f.kcal100ml) && f.kcal100ml >= 0 && base.quantity > 0;
     if (!f || (!volumeCalories && (!Number.isFinite(weight) || weight <= 0)) || !Number.isFinite(f.kcal100g) || f.kcal100g < 0) {
       missing.push({
         name: i.name,
-        reason: !f ? "未匹配食材库" : "需补可食重量",
+        reason: !f ? "暂无参考数据" : "暂无法换算该用量",
       });
       return;
     }

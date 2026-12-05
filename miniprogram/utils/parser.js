@@ -83,7 +83,10 @@ function ingredients(text) {
     : i);
 }
 function recipe(text) {
-  const normalized = text.trim();
+  // Normalize explicit step labels before connective splitting. Require a
+  // delimiter or 第…步 so ingredient quantities such as 2个 remain intact.
+  const normalized = text.trim().replace(/(?:第\s*([一二三四五六七八九十]|\d{1,2})\s*步[：:、.．]?|(?:^|[\s，,。；;：:])([一二三四五六七八九十]|\d{1,2})[、.．：:](?!\d))/g,
+    (_, explicit, numbered) => "\n第" + (explicit || numbered) + "步：");
   const titleMatch = normalized.match(/(?:菜名|名称)(?:叫做|叫|是|为)?[：:]?\s*([^，,。；;\n：:]+)/) ||
     normalized.match(/(?:今天(?:我们|我)?(?:来|要|想)?做|我(?:要|想|来)?做|做一道|这道菜叫(?:做)?)([^，,。；;\n：:]+)/);
   const head = normalized.split(/[，,。；;\n：:]/)[0];
@@ -94,7 +97,7 @@ function recipe(text) {
       !/[0-9一二两三四五六七八九十]+(?:克|个|勺|毫升)/.test(head)) title = head;
   title = title.split(/(?:首先|然后|接着|做法|步骤|需要|食材|先把|先将)/)[0].trim();
   if (title.length > 30) title = "";
-  const marker = /(?:做法|步骤)(?:是)?[：:]?\s*|(?:首先|先|然后|接着|随后|最后)(?=\s*[\u4e00-\u9fa5])/.exec(normalized);
+  const marker = /第(?:[一二三四五六七八九十]|\d{1,2})步：|(?:做法|步骤)(?:是)?[：:]?\s*|(?:首先|先|然后|接着|随后|最后)(?=\s*[\u4e00-\u9fa5])/.exec(normalized);
   let section = marker ? normalized.slice(marker.index + (/^(做法|步骤)/.test(marker[0]) ? marker[0].length : 0)) : "";
   if (!marker) {
     // Plain instructions after the title, or a recording containing instructions only.
@@ -104,7 +107,7 @@ function recipe(text) {
   }
   const before = section ? normalized.slice(0, normalized.length - section.length) : normalized;
   const steps = section
-    .split(/[。；;\n]+|(?:然后|接着|随后|最后)|再(?!次)/)
+    .split(/[。；;\n]+|第(?:[一二三四五六七八九十]|\d{1,2})步：|(?:然后|接着|随后|最后)|再(?!次)/)
     .map((x) => x.replace(/^[\s，,、]*(?:首先|先)?\s*(?:\d+[、.．]\s*)?/, "").replace(/[，,\s]+$/, ""))
     .filter(Boolean);
   const items = ingredients(before);

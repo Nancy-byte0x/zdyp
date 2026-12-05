@@ -35,6 +35,7 @@
     <view class="personal-row" bindtap="books"><text>分享食谱本</text><text class="muted">选好家常，分享给好友 ›</text></view>
     <button class="personal-row" open-type="feedback"><text>意见反馈</text><text class="muted">反馈问题或建议 ›</text></button>
     </block>
+    <view wx:if="{{isAdmin}}" class="personal-row" bindtap="foods"><text>食材管理</text><text class="muted">维护食材与图标 ›</text></view>
     <view wx:if="{{isAdmin}}" class="personal-row" bindtap="review"><text>内容审核</text><text class="muted">查看待审内容 ›</text></view>
   </view>
   <button wx:if="{{account.loggedIn}}" class="btn btn-outline section" bindtap="logout" disabled="{{saving}}">退出登录</button>

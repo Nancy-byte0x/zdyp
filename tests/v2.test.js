@@ -44,8 +44,9 @@ test("早中晚时间边界", () => {
   assert(d.mealTime(23).title.startsWith("今晚"));
   assert(d.mealTime(0).title.startsWith("今晚"));
 });
-test("44条食材有实际来源、生熟口径和默认图", () => {
-  assert.equal(n.all().length, 44);
+test("食材及主食参考条目保留来源、生熟口径和默认图", () => {
+  assert(n.all().length >= 45);
+  assert(n.match("面条"));
   for (const f of n.all()) {
     assert(f.kcal100g >= 0 && f.fdcId && f.state);
     assert(f.sourceUrl.startsWith("https://fdc.nal.usda.gov"));
@@ -70,8 +71,8 @@ test("热量按克数、千克与总份数估算", () => {
   assert.equal(res.calories, 137);
   assert(res.complete);
 });
-test("个数不猜克重，补填可食重量后计算", () => {
-  assert(!n.estimate([{ name: "鸡蛋", quantity: 2, unit: "个" }], 1).complete);
+test("常见计数单位按默认重量自动估算，忽略旧可食重量", () => {
+  assert(n.estimate([{ name: "鸡蛋", quantity: 2, unit: "个" }], 1).complete);
   assert.equal(
     n.estimate([{ name: "鸡蛋", quantity: 2, unit: "个", grams: 100 }], 1)
       .calories,

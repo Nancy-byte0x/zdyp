@@ -10,6 +10,7 @@
     "pages/menus/menus",
     "pages/account/account",
     "pages/review/review",
+    "pages/foods/foods",
     "pages/books/books",
     "pages/book/book"
   ],

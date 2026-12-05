@@ -109,7 +109,7 @@ function fixture(options = {}) {
     assert.equal(f.writes, 1);
     assert.deepEqual(f.remote.inventory, f.local.inventory);
     assert.equal(f.api.info().kind, "synced");
-    assert.deepEqual(f.loading, ["加载中", "hidden"]);
+    assert.deepEqual(f.loading, []);
   });
   await test("数据库可被客户端读取时阻止上传个人数据", async () => {
     const f = fixture({ public: true });
@@ -124,7 +124,7 @@ function fixture(options = {}) {
     assert.deepEqual(f.local, before);
     assert.equal(f.api.info().kind, "error");
     assert.equal(f.storage["zhongdeng.sync.test"], undefined);
-    assert.deepEqual(f.loading, ["加载中", "hidden"]);
+    assert.deepEqual(f.loading, []);
   });
   await test("请求期间的新改动保留，并排队再次同步", async () => {
     const f = fixture({

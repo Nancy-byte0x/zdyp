@@ -67,7 +67,7 @@
   {
     "id": "fdc-169756",
     "name": "大米",
-    "aliases": [],
+    "aliases": ["生米", "稻米"],
     "category": "主食",
     "art": "rice-food",
     "kcal100g": 365.0,
@@ -353,7 +353,7 @@
   {
     "id": "fdc-169705",
     "name": "燕麦",
-    "aliases": [],
+    "aliases": ["燕麦片"],
     "category": "主食",
     "art": "rice-food",
     "kcal100g": 389.0,
@@ -366,7 +366,7 @@
   {
     "id": "fdc-169702",
     "name": "小米",
-    "aliases": [],
+    "aliases": ["小米粒"],
     "category": "主食",
     "art": "rice-food",
     "kcal100g": 378.0,
@@ -379,7 +379,7 @@
   {
     "id": "fdc-168894",
     "name": "面粉",
-    "aliases": [],
+    "aliases": ["小麦粉", "小麦面粉"],
     "category": "主食",
     "art": "flour",
     "kcal100g": 364.0,
@@ -561,7 +561,7 @@
   {
     "id": "fdc-168878",
     "name": "米饭",
-    "aliases": [],
+    "aliases": ["白米饭", "熟米饭"],
     "category": "主食",
     "art": "rice-food",
     "kcal100g": 130.0,
@@ -570,5 +570,28 @@
     "description": "Rice, white, long-grain, regular, enriched, cooked",
     "source": "USDA FoodData Central · SR Legacy 2018",
     "sourceUrl": "https://fdc.nal.usda.gov/food-details/168878/nutrients"
+  },
+  {
+    "id": "estimate-noodles-dry-v1",
+    "name": "面条",
+    "aliases": [
+      "挂面",
+      "干面条",
+      "干挂面",
+      "细面条",
+      "宽面条"
+    ],
+    "category": "主食",
+    "art": "noodle-food",
+    "kcal100g": 384,
+    "state": "干面条参考估算，以鸡蛋挂面营养值近似",
+    "fdcId": "169755",
+    "description": "Noodles, egg, dry, unenriched",
+    "source": "产品参考估算，基础值引用 USDA FDC 169755",
+    "sourceUrl": "https://fdc.nal.usda.gov/food-details/169755/nutrients",
+    "referenceOnly": true,
+    "gramsPerUnit": {
+      "把": 100
+    }
   }
 ]

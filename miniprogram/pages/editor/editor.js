@@ -15,7 +15,6 @@ Page({
     uploading: false,
     calorieMode: "auto",
     estimate: { calories: 0, partial: 0, complete: false, missing: [] },
-    foodNames: [],
     storedOn: d.today(),
     today: d.today(),
     zone: "chilled",
@@ -51,12 +50,6 @@ Page({
   onLoad(q) {
     this.editorHeight = wx.getWindowInfo && wx.getWindowInfo().windowHeight;
     this.autoVoice = q.voice === "1";
-    this.setData({
-      foodNames: [
-        "自动匹配",
-        ...nutrition.all().map((f) => f.name + " · " + f.state),
-      ],
-    });
     if (q.mode === "fridge") {
       this.setData({ mode: "fridge" });
       wx.setNavigationBarTitle({ title: "批量记下食材" });
@@ -72,7 +65,7 @@ Page({
           coverFile: r.coverFile || "",
           coverLocal: r.coverLocal || "",
           coverSrc: media.src(r),
-          calorieMode: r.calories > 0 ? (r.calorieMode || "manual") : "auto",
+          calorieMode: "auto",
           minutes: r.minutes,
           calories: r.calories || "",
           servings: r.servings,
@@ -208,20 +201,6 @@ Page({
     });
     this.recommendTags();
   },
-  calorieMode(e) {
-    this.setData({ calorieMode: e.currentTarget.dataset.value });
-    this.updateEstimate();
-  },
-  foodMatch(e) {
-    const index = Number(e.currentTarget.dataset.index),
-      chosen = Number(e.detail.value);
-    this.setData({
-      ["ingredients[" + index + "].nutritionId"]: chosen
-        ? nutrition.all()[chosen - 1].id
-        : "",
-    });
-    this.updateEstimate();
-  },
   zone(e) {
     this.setData({ zone: Number(e.detail.value) === 1 ? "frozen" : "chilled" });
   },
@@ -286,21 +265,8 @@ Page({
     this.stepKeyboard(e);
   },
   stepKeyboard(e) {
-    const {key, index} = e.currentTarget.dataset;
-    if (this.stepFocus !== key || e.detail.height == null) return;
-    const height = Math.max(0, Number(e.detail.height) || 0);
-    this.setData({stepKeyboardHeight: height}, () => {
-      if (!height || this.stepFocus !== key) return;
-      const q = this.createSelectorQuery();
-      q.select("#step-input-"+index).boundingClientRect();
-      q.selectViewport().scrollOffset();
-      q.exec(([rect, scroll]) => {
-        if (!rect || !scroll || this.stepFocus !== key || this.data.stepKeyboardHeight !== height) return;
-        const bottom = (this.editorHeight || wx.getSystemInfoSync().windowHeight) - height - 16;
-        const delta = rect.top < 12 ? rect.top - 12 : Math.min(Math.max(0, rect.bottom-bottom), rect.top-12);
-        if (Math.abs(delta)>1) wx.pageScrollTo({scrollTop: Math.max(0, scroll.scrollTop+delta), duration: 0});
-      });
-    });
+    // Let the native keyboard adjustment position the focused textarea once.
+    // Repeated pageScrollTo calls interrupt native long-press selection.
   },
   blurStepInput(e) {
     if (this.stepFocus === e.currentTarget.dataset.key) {
@@ -489,8 +455,7 @@ Page({
       role:seasonings.role(i),
       quantity: i.unit==="适量" ? 0 : Number(i.quantity),
       unit: state.mode === "recipe" && seasonings.isSeasoning(i) && (i.unit==="适量" || (!i.role && !i.quantity)) ? "适量" : d.foodUnit(i.name,i.unit.trim()),
-      nutritionId: i.nutritionId || "",
-      grams: Number(i.grams) || 0,
+
       isSeasoning: seasonings.isSeasoning(i),
     }));
     if (
@@ -503,8 +468,6 @@ Page({
       return ui.toast("请补齐每种食材的名称、数量和单位");
     const unitWarning = ingredients.map(nutrition.unitHint).find(Boolean);
     if (unitWarning) return ui.toast(unitWarning);
-    if (ingredients.some((i) => !Number.isFinite(i.grams) || i.grams < 0))
-      return ui.toast("可食重量请填大于 0 的克数，也可以留空");
     if (ingredients.length > 30) return ui.toast("每道菜最多记录 30 种食材");
     if (state.mode === "fridge") {
       if (!state.storedOn || state.storedOn > d.today())
@@ -551,12 +514,6 @@ Page({
       return ui.toast("份数请填 1 至 20 的整数");
     if (!Number.isFinite(Number(state.minutes)) || Number(state.minutes) <= 0)
       return ui.toast("请填写有效的烹饪时间");
-    if (
-      state.calories !== "" &&
-      (!Number.isFinite(Number(state.calories)) || Number(state.calories) < 0)
-    )
-      return ui.toast("热量应为非负数，也可以留空");
-    const autoCalories = state.calorieMode === "auto" || state.calories === "";
     this.setData({ saving: true });
     try {
       let coverFile = state.coverFile;
@@ -573,15 +530,9 @@ Page({
         id: this.recipeId,
         title: state.title.trim(),
         minutes: Number(state.minutes),
-        calories:
-          autoCalories
-            ? nutrition.estimate(ingredients, state.servings, state.stepsText).calories
-            : Number(state.calories) || 0,
-        calorieMode: autoCalories ? "auto" : "manual",
-        calorieComplete:
-          autoCalories
-            ? nutrition.estimate(ingredients, state.servings, state.stepsText).complete
-            : true,
+        calories: nutrition.estimate(ingredients, state.servings, state.stepsText).calories,
+        calorieMode: "auto",
+        calorieComplete: nutrition.estimate(ingredients, state.servings, state.stepsText).complete,
         coverFile,
         coverLocal: coverFile ? "" : state.coverLocal,
         servings: Number(state.servings),

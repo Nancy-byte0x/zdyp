@@ -19,7 +19,9 @@ module.exports = {
       return response.result;
     };
     // Upload binary directly; the cloud function verifies the stored bytes.
-    const {owner} = await call({action:"identity"});
+    const account = require("./auth").info();
+    const {owner} = account.loggedIn && /^[a-f0-9]{64}$/.test(account.owner || "")
+      ? account : await call({action:"identity"});
     if (!/^[a-f0-9]{64}$/.test(owner)) throw Error("登录身份无效");
     const suffix = (/\.(png|webp|jpeg|jpg)$/i.exec(filePath)||[])[1] || "jpg";
     const path = folder+"/"+owner+"/photo-"+Date.now()+"-"+Math.random().toString(36).slice(2)+"."+suffix.toLowerCase();

@@ -1,0 +1,11 @@
+const assert=require('assert'),fs=require('fs'),vm=require('vm'),path=require('path');
+const root=path.resolve(__dirname,'../cloudfunctions/kitchen');
+const seeds=require(root+'/recipe-filters.json');
+const foods=require(root+'/foods.json');
+const tags=require(root+'/tags.json');
+let creates=0,queries=0,transactions=0,writes=0;
+const rows={zdyp_foods:[...foods.map(f=>({_id:f.id,...f})),{_id:'count_units_v1',rules:[]},{_id:'produce_visuals_v1',items:[]},{_id:'meat_visuals_v1',items:[]}],zdyp_recipe_tags:[...tags.map(t=>({_id:t.id,...t,soloRecommendationDisabledV1:true})),...seeds.map(t=>({_id:t.id,...t,filterLayoutVersion:2,expiringFilterMigrated:true,stockOrderVersion:1}))]};
+const db={collection(name){return {doc(id){return {async get(){return {data:{purpose:'non-sensitive permission probe'}}},async set(){writes++}}},limit(){return {async get(){queries++;return {data:rows[name]||[]}}}}}},async createCollection(){creates++},async runTransaction(){transactions++;throw Error('unexpected migration transaction')}};
+const cloud={init(){},database:()=>db,getWXContext:()=>({OPENID:'performance-fixture'})};
+const box={exports:{},require:n=>n==='wx-server-sdk'?cloud:n.startsWith('.')?require(path.resolve(root,n)):require(n),Buffer,console};vm.runInNewContext(fs.readFileSync(root+'/index.js','utf8'),box);
+(async()=>{for(const action of ['foods','tags','recipeFilters']){const before=queries;const r=await box.exports.main({action});assert(!r.error,r.error);assert.equal(queries-before,1,action+' must use one catalogue query');}assert.equal(creates,0);assert.equal(writes,0);assert.equal(transactions,0);console.log('✓ 已初始化环境无需重复建集合、写配置或迁移事务，食材/标签/筛选各一次查询');})().catch(e=>{console.error(e);process.exitCode=1});
