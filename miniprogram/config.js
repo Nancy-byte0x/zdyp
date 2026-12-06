@@ -1,7 +1,4 @@
-const environments = {
-  development: { cloudEnv: "zdyp-d3going40edb34a58", provider: "wechat", ready: true },
-  production: { cloudEnv: "zdyp-prod-d0gzusqfpcaf7777a", provider: "cloudbase", ready: true, loginUrl: "https://zdyp-prod-d0gzusqfpcaf7777a-1511411405.ap-shanghai.app.tcloudbase.com/zdyp/login" },
-};
+const environments = require("./settings");
 let version = "unknown";
 if (typeof wx !== "undefined" && typeof wx.getAccountInfoSync === "function") {
   try { version = wx.getAccountInfoSync().miniProgram.envVersion; } catch (e) {}
@@ -16,6 +13,6 @@ module.exports = {
   version,
   voiceEnabled: true,
   ready: selected.ready && ["develop", "trial", "release"].includes(version),
-  setupMessage: "正式环境尚未配置完成，请完成 CloudBase 登录接入后再使用正式版。",
+  setupMessage: "环境配置未完成，请填写 config.local.json 并运行 npm run config:refresh。",
   storageKey(key) { return environment === "development" ? key : key + "." + selected.cloudEnv; },
 };

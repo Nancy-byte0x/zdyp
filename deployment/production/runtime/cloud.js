@@ -2,8 +2,7 @@ const sdk = require('@cloudbase/node-sdk');
 const {AsyncLocalStorage} = require('async_hooks');
 const {database} = require('./database');
 const {ownFile,uploadPath} = require('./files');
-const ENV = 'zdyp-prod-d0gzusqfpcaf7777a';
-const APPID = 'wxa5eec1183b1b8723';
+const {cloudEnv: ENV, appId: APPID} = require('./settings');
 const app = sdk.init({env: ENV});
 const context = new AsyncLocalStorage();
 const safe = result => {if(result && result.code)throw Error('Cloud request failed');return result;};
@@ -35,6 +34,7 @@ module.exports = {
   uploadFile: async ({cloudPath,fileContent}) => safe(await app.uploadFile({cloudPath:"zdyp/"+cloudPath,fileContent})),
   downloadFile: async options => safe(await app.downloadFile(options)),
   async invoke(handler, event, kind) {
+    if(!ENV || !APPID)return {error:"服务端环境未配置"};
     const user = app.auth().getUserInfo();
     if (!user.uid || user.isAnonymous || !/^zdyp_[A-Za-z0-9_-]{27}$/.test(user.customUserId)) return {error:'请先登录总算有谱'};
     // Caller-supplied OPENID, uid, appId and owner never establish identity.

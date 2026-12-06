@@ -2,7 +2,7 @@
 A first scan records candidates only. --apply rechecks references and requires 7 days between sightings.
 Run deletion during a write-free maintenance window (--maintenance); ordinary scans never delete."""
 import argparse, datetime as dt, json, os, pathlib, re, subprocess, time
-env = 'zdyp-prod-d0gzusqfpcaf7777a'
+env = None
 prefix = 'zdyp/'
 allowed = re.compile(r'^zdyp/(?:covers/[a-f0-9]{64}/[a-zA-Z0-9-]+\.(?:jpeg|jpg|png|webp)|thumbs/[a-f0-9]{64}\.jpg)$')
 def cli(*args):
@@ -40,7 +40,10 @@ def files():
                 result[f['key']]=(f['eTag'],dt.datetime.fromisoformat(f['lastModified'].replace('Z','+00:00')).timestamp())
     return result
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('manifest',type=pathlib.Path);parser.add_argument('--apply',action='store_true');parser.add_argument('--maintenance',action='store_true');a=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('manifest',type=pathlib.Path);parser.add_argument('--env',required=True);parser.add_argument('--confirm-env');parser.add_argument('--apply',action='store_true');parser.add_argument('--maintenance',action='store_true');a=parser.parse_args()
+    global env
+    env=a.env
+    if a.apply and a.confirm_env != env: parser.error('--confirm-env must match --env for deletion')
     if a.apply and not a.maintenance: parser.error('deletion requires paused writes')
     now=time.time();week=7*86400
     objects=files();refs=references()

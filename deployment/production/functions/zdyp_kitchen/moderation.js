@@ -1,5 +1,7 @@
 const crypto = require("crypto");
-const admins = require("./admins.json");
+let admins = require("./admins.json");
+try {admins = require("./admins.local.json");} catch (error) {if (!/not.*(?:found|exist)|cannot find/i.test(error.message || "")) throw error;}
+
 const sensitiveWords = require("./sensitive-words.json");
 function sensitiveReasons(text) {
   const normalized = text.normalize("NFKC").replace(/[\s\u200B-\u200D\uFEFF，。！？、；：,.!?;:·*_*~～-]/g, "");

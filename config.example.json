@@ -1,0 +1,14 @@
+{
+  "appId": "wx0000000000000000",
+  "development": {
+    "cloudEnv": "",
+    "provider": "wechat",
+    "ready": false
+  },
+  "production": {
+    "cloudEnv": "",
+    "provider": "cloudbase",
+    "ready": false,
+    "loginUrl": ""
+  }
+}

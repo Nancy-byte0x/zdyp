@@ -1,4 +1,5 @@
 const assert=require('assert');
+process.env.CLOUDBASE_ENV_ID='fixture-prod-env';
 const {ownerOf,ownFile,uploadPath}=require('../deployment/production/runtime/files');
 const a='zdyp_userA',b='zdyp_userB';
 const p='covers/'+ownerOf(a)+'/123-test.jpg';
@@ -6,9 +7,10 @@ assert.equal(uploadPath(p,a),'zdyp/'+p);
 assert.throws(()=>uploadPath(p,b));
 assert.throws(()=>uploadPath('../'+p,a));
 assert.throws(()=>uploadPath(p+'.js',a));
-const file='cloud://zdyp-prod-d0gzusqfpcaf7777a.bucket/zdyp/'+p;
+const env=require('../deployment/production/runtime/settings').cloudEnv;
+const file='cloud://'+env+'.bucket/zdyp/'+p;
 assert(ownFile(file,a));assert(!ownFile(file,b));
-assert(!ownFile(file.replace('zdyp-prod-d0gzusqfpcaf7777a','zdyp-d3going40edb34a58'),a));
+assert(!ownFile(file.replace(env,'other-environment'),a));
 assert(!ownFile(file.replace('/zdyp/','/other-app/'),a));
 console.log('✓ 上传目录所有权、跨账号/应用/环境文件拒绝');
 

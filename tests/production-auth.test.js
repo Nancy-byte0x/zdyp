@@ -2,7 +2,7 @@ const assert=require('assert'),fs=require('fs'),vm=require('vm');
 const source=fs.readFileSync(require.resolve('../deployment/production/runtime/cloud'),'utf8');
 let user={};
 const sdk={init:()=>({auth:()=>({getUserInfo:()=>user})})};
-const sandbox={module:{exports:{}},require:n=>n==='@cloudbase/node-sdk'?sdk:n==='./database'?{}:n==='./files'?{}:require(n),process:{env:{}}};
+const sandbox={module:{exports:{}},require:n=>n==='@cloudbase/node-sdk'?sdk:n==='./settings'?{cloudEnv:'fixture-prod-env',appId:'wx0000000000000000'}:n==='./database'?{}:n==='./files'?{}:require(n),process:{env:{}}};
 vm.runInNewContext(source,sandbox);
 (async()=>{
  const cloud=sandbox.module.exports;let calls=0;

@@ -1,0 +1,26 @@
+{
+  "mode": "read-only Git object scan",
+  "historyRewritten": false,
+  "commits": 3,
+  "uniqueTextBlobs": 230,
+  "findings": [],
+  "completeForPatterns": true,
+  "limits": "仅固定高置信特征，不代表不存在其他格式凭证、个人信息或第三方权益问题；历史包含旧部署标识与管理员摘要。",
+  "date": "2026-12-06",
+  "sensitiveMatchesPrinted": false,
+  "validation": {
+    "node": "24.22.3",
+    "testFiles": 37,
+    "localAllTests": "passed",
+    "cleanCopyAllTests": "passed",
+    "cleanCopyStaticAndOfficialTemplateCompilation": "passed",
+    "cleanCopyProductionBuild": "passed",
+    "cleanCopyBrowserPreviewBuild": "passed",
+    "documentationRelativeLinks": "passed",
+    "publishableCurrentDeploymentIdentifiers": 0,
+    "localEnvironmentAndProductionAdminsPreserved": true,
+    "cloudDeploymentPerformed": false,
+    "gitCommitCreated": false,
+    "githubPushPerformed": false
+  }
+}

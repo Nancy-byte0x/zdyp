@@ -1,0 +1,20 @@
+name: Offline checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run setup
+      - run: npm test
+      - run: npm run check
+      - run: npm run sync:foods
+      - run: npm run build:production
+      - run: git diff --exit-code -- miniprogram/data/foods.js data/foods.seed.json deployment/production/functions

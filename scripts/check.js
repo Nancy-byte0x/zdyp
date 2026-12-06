@@ -28,9 +28,10 @@ for (const page of app.pages)
     if (!fs.existsSync(path.join(root, page + "." + ext)))
       throw Error("Missing " + page + "." + ext);
 const bin = [
+  process.env.WECHAT_COMPILER_DIR,
   "/Applications/wechatwebdevtools.app/Contents/Resources/app.asar.unpacked/node_modules/wcc-exec",
   "/Applications/wechatwebdevtools.app/Contents/Resources/package.nw/node_modules/wcc-exec",
-].find((p) => fs.existsSync(p));
+].find((p) => p && fs.existsSync(p));
 if (bin) {
   for (const [compiler, ext] of [
     ["wcc", ".wxml"],

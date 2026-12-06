@@ -1,8 +1,8 @@
 const crypto = require('crypto');
-const ENV = 'zdyp-prod-d0gzusqfpcaf7777a';
+const {cloudEnv: ENV, appId: APPID} = require('./settings');
 const ownerOf = id => crypto.createHash('sha256').update(id).digest('hex');
 function ownFile(file, identity) {
-  return typeof file === 'string' && file.startsWith('cloud://'+ENV+'.') && ['covers','avatars'].some(folder=>file.includes('/zdyp/'+folder+'/'+ownerOf(identity)+'/'));
+  return !!ENV && typeof file === 'string' && file.startsWith('cloud://'+ENV+'.') && ['covers','avatars'].some(folder=>file.includes('/zdyp/'+folder+'/'+ownerOf(identity)+'/'));
 }
 function uploadPath(path, identity) {
   const owner = ownerOf(identity);

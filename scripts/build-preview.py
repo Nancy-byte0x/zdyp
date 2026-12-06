@@ -26,6 +26,7 @@ for path in MINIPROGRAM.rglob("*.wxml"):
     source = re.sub(
         r"(?<=\s)(wx-else|auto-height|scroll-x)(?=[\s>])", r'\1=""', source
     )
+    source = re.sub(r'="([^\"]*)"', lambda match: '="' + match.group(1).replace("<", "&lt;") + '"', source)
     key = str(path.relative_to(MINIPROGRAM)).replace(".wxml", "")
     templates[key] = template_node(ET.fromstring("<root>" + source + "</root>"))
 
@@ -34,10 +35,10 @@ modules = {
     for path in MINIPROGRAM.rglob("*.js")
 }
 # Browser preview is intentionally offline and never writes to the real cloud.
-modules["config.js"] = 'module.exports={cloudEnv:"",voiceEnabled:false};'
+modules["config.js"] = 'module.exports={cloudEnv:"",voiceEnabled:false,ready:false,environment:"development",version:"develop",storageKey:key=>key};'
 modules.update({
     str(path.relative_to(MINIPROGRAM)): "module.exports=" + path.read_text()
-    for path in MINIPROGRAM.rglob("*.json")
+    for path in MINIPROGRAM.rglob("*.json") if not path.name.endswith(".local.json")
 })
 
 style_paths = [

@@ -1,4 +1,6 @@
-const admins = require("./admins.json");
+let admins = require("./admins.json");
+try {admins = require("./admins.local.json");} catch (error) {if (!/not.*(?:found|exist)|cannot find/i.test(error.message || "")) throw error;}
+
 const {decorate} = require("./recipe-classification");
 const tables = ["kitchens", "foods", "public_recipes", "recipe_comments", "recipe_tags"];
 const missing = e => /not exist|not found|不存在|DATABASE_COLLECTION_NOT_EXIST/i.test(e.message || e.errMsg || "");

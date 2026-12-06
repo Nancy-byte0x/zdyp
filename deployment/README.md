@@ -1,76 +1,53 @@
-# 总算有谱：开发与生产部署
+# 部署与环境隔离
 
-## 环境
+本文使用占位配置。真实 AppID、环境、登录凭证、管理员名单不进入仓库；不要从历史提交中复制原作者配置。
 
-| 版本 | 环境 | 接入 |
-| --- | --- | --- |
-| develop / trial | zdyp-d3going40edb34a58 | 原生微信云开发，保留原数据 |
-| release | zdyp-prod-d0gzusqfpcaf7777a | CloudBase 自定义登录 |
+## 本地配置
 
-active-albatross-d2ea7hdac50fa59 仅保留为技术验证环境，不接业务版本。
-正式环境未就绪或无法判断版本时阻止访问，不回退开发环境。production.ready 已开启；尚未上传正式版本或发布，待用户最后真机验收。
-缓存含应用标识，生产另附环境 ID；不导入开发环境旧缓存。
+1. 复制 `config.example.json` 为 `config.local.json`，填写 AppID、开发和正式环境。
+2. `npm run setup` 创建忽略 Git 的配置文件；之后修改配置用 `npm run config:refresh`。
+3. `project.config.json` 是本地生成文件；需要自定义开发者工具设置时复制为 `project.local.json` 后修改。AppID 仍以根配置为准。
+4. 不同环境使用各自管理员名单，不能直接复制微信 OPENID 或独立 CloudBase 身份。
 
-## 已部署资源
+## 原生微信云开发
 
-- zdyp_login：微信 code 换取凭证；AppID 固定在服务端，AppSecret 仅存在云函数环境变量。
-- zdyp_kitchen / zdyp_community：复用业务源码，经 runtime 适配 CloudBase SDK。
-- 集合：zdyp_kitchens、zdyp_foods、zdyp_public_recipes、zdyp_recipe_comments、zdyp_recipe_tags、zdyp_identities。
-- 数据库和存储权限均只允许管理员访问，客户端通过业务云函数访问。
-- 44 项基础食材和筛选标签已初始化。
-- 广场索引：status/publishedAt/_id；status/collectionCount/publishedAt/_id。
-- 评论索引：recipeId/createdAt。
-- 当前真实测试微信账号已配置为应用审核管理员。
+1. 创建并关联自己的环境，客户端选 `provider=wechat`、填写 cloudEnv、设置 ready=true。
+2. 部署 `cloudfunctions/kitchen` 与 `cloudfunctions/community`，云端安装依赖，超时设为 60 秒。
+3. 首次初始化涉及五个 `zdyp_` 业务集合；在允许用户上传前，将集合权限设为「所有用户不可读写」。不要将厨房设为公开集合。
+4. 按产品流程验证云存储本人上传和读取，以及公开图片经云函数授权读取。不要为修复图片而把整个存储桶设为公开。
+5. 创建 `recipe_comments` 对应的实际集合 `zdyp_recipe_comments` 索引：recipeId 升序、createdAt 降序。广场索引参考 `deployment/recipe-filter-indexes.json`。
+6. 在 `cloudfunctions/kitchen/admins.local.json` 和 `cloudfunctions/community/admins.local.json` 填写自己微信 OPENID 的 SHA-256 摘要数组。可使用本地 Node crypto 计算，不要将原始身份发到公共 Issue。修改后部署对应函数。
+7. WechatSI 需自行申请；使用 `node scripts/enable-voice.js <获准版本号>` 配置，并补齐微信隐私声明及内容安全 API 权限。
 
-登录地址：https://zdyp-prod-d0gzusqfpcaf7777a-1511411405.ap-shanghai.app.tcloudbase.com/zdyp/login
-自定义身份：zdyp_ + Base64URL(SHA256(AppID:OpenID)) 前 27 位，总长 32 位。
-私有身份映射存入 zdyp_identities，用于微信内容安全检测；客户端不可读写。
+macOS 部署命令示例，其他平台使用安装目录内对应 CLI：
 
-## 隔离机制
+```sh
+/path/to/wechat-cli cloud functions deploy --env YOUR_ENV_ID --names kitchen community --project "$PWD" --remote-npm-install
+```
 
-服务端从可信认证上下文取得自定义身份，拒绝匿名和其他应用身份；忽略请求内伪造的身份。
-数据库适配只允许已知集合并加 zdyp_ 前缀，事务使用同一映射。
-文件使用 zdyp/covers/<owner>/ 或 zdyp/avatars/<owner>/。
-上传签名仅限本人目录；私有读取仅限本人，公开/已收藏图片按业务权限判断。
-不同应用必须使用自己的函数、集合、文件前缀、固定 AppID 的登录入口及独立 AppSecret。
-不得只靠客户端 appId 或目录前缀来做权限校验。
+## 独立 CloudBase 正式接入
 
-## 验证记录（2026-10-23）
+适合原生小程序环境之外的独立 CloudBase。它额外需要自定义登录、微信身份关联和存储授权，不能只替换客户端环境 ID。
 
-- npm test 全套回归通过。
-- test:production 覆盖环境选择、登录、数据库适配、身份隔离、文件权限及客户端路由。
-- 真实云端 12 项双账号/跨应用隔离检查通过，包括读写越权、版本冲突、非管理员审核拒绝、跨账号上传拒绝。
-- 真实云端 19 项发布/审核/收藏/评论/排序/删除流程通过；作者删除后收藏副本保留，改编禁止再发布。
-- 六集合直接查询均返回 DATABASE_PERMISSION_DENIED，业务函数正常访问。
-- 上传和授权下载 HTTP 200；无签名访问及客户端直接申请链接均被拒绝；文字和图片内容安全检测均通过。
-- 完整小程序隔离验收构建已启动并登录正式环境，首次用户正常要求补全资料。
-- 专用验收账号的数据、测试公开食谱、评论和收藏记录已清理。测试认证账号仅用于隔离检查，没有真实业务数据。
-- 下载域名已配置并复测通过；验收图片已删除。真机录音、拍照及完整页面体验仍需用户最后确认。
+1. 在自己的独立环境开启自定义登录；下载的服务端签名凭证仅放在登录函数的 `tcb_custom_login.json`。该文件被 Git 忽略，绝不能放到 miniprogram。
+2. 根配置填写 production 的 cloudEnv、HTTPS loginUrl、provider=cloudbase。`npm run config:refresh` 后运行 `npm run build:production`。
+3. 部署 `zdyp_login`、`zdyp_kitchen`、`zdyp_community`。业务生成产物来自公共源码；`zdyp_login/index.js` 和 `runtime/` 是独立接入源码。
+4. 服务端支持环境变量 `CLOUDBASE_ENV_ID`、`WX_APP_ID`；也支持构建生成的 `settings.local.json`。若部署工具排除忽略文件，必须配置环境变量，并确认登录签名凭证已通过受控方式上传。
+5. 三个函数均配置 `WX_APP_SECRET`；它只能放服务端。签名凭证中的 env_id 必须与当前环境一致。
+6. 为登录函数配置 POST HTTPS 服务路由，再将实际登录、SDK 请求、COS 上传及签名下载域名按微信后台要求加入对应合法域名。域名从自己环境实际响应获取，不复制示例域名。
+7. 五个业务集合及 `zdyp_identities` 仅服务端访问；正式存储通过函数校验身份后签发上传、下载权限。
+8. 在两个正式业务函数的 `admins.local.json` 分别填写本环境可信自定义身份的 SHA-256 摘要。该身份由登录函数生成，不是开发环境原始 OPENID 的摘要。
+9. 先验证双账号隔离、公开图片、审核、分享及缺料扣减，再上传小程序正式包。
 
-## 域名
+`ready=false` 时客户端不启用该配置。识别不到小程序版本时阻止访问，不回退开发环境。
 
-request：
-- https://zdyp-prod-d0gzusqfpcaf7777a-1511411405.ap-shanghai.app.tcloudbase.com
-- https://zdyp-prod-d0gzusqfpcaf7777a.ap-shanghai.tcb-api.tencentcloudapi.com
-- https://7a64-zdyp-prod-d0gzusqfpcaf7777a-1511411405.cos.ap-shanghai.myqcloud.com
+## 数据维护与危险操作
 
-downloadFile：
-- https://7a64-zdyp-prod-d0gzusqfpcaf7777a-1511411405.cos.ap-shanghai.myqcloud.com
-- https://7a64-zdyp-prod-d0gzusqfpcaf7777a-1511411405.tcb.qcloud.la
+- 食材日常维护使用「我的 → 食材管理」，前后端均限制管理员。
+- 食材默认种子不覆盖已存在记录；重命名、图标和营养运营配置优先。
+- 分类回填：`python3 scripts/backfill-recipe-classifications.py --help`，先不加 --apply 预览；执行前备份。
+- 图片清理：`python3 scripts/cleanup-images.py candidates.json --env YOUR_ENV_ID`，默认仅扫描。
+- 删除必须加 `--apply --maintenance --confirm-env YOUR_ENV_ID`，暂停写入、连续观察至少七天并再次核对引用。清单可能包含私有文件标识，只在本地保存。
+- 维护集合迁移函数不是日常服务；不要开放给普通用户或自动部署到不明确的环境。
 
-## 后续维护
-
-修改原业务函数后执行 node deployment/production/build.js，生成生产副本（保留独立 admins.json）。
-先在开发/体验环境测试，再部署生产函数并上传小程序。不要直接覆盖生产 admins.json。
-签名私钥仅在登录函数服务端使用，已忽略版本管理；不要复制进 miniprogram。
-通过控制台管理 WX_APP_SECRET，不写入部署清单。
-运行 npm run test:production 和 npm test 后，再做真实云端验收。
-
-
-## 手机验收
-
-使用 deployment/production-preview.png 的二维码预览正式环境验收构建。
-构建位于 work/production-app-acceptance，专门将版本固定为 release 验证正式环境；不要用该临时工程上传正式版本。
-正式发布仍使用 outputs/fan-you-zhuo-luo 主工程，它根据微信 envVersion 自动选择环境。
-请验证首次头像昵称、录音输入、拍照封面与步骤图、冰箱增删、制作扣库存和撤销、发布收藏评论。
-手机验收产生的是正式环境数据；请使用自己的账号，测试食谱可在验收后删除。
+所有维护命令必须显式选择环境。测试和正式资源独立，不代表同一测试环境中的个人数据可以随意清空。

@@ -8,3 +8,21 @@ project.private.config.json
 *.pem
 *.key
 *.log
+
+# Local application configuration and credentials
+/config.local.json
+/project.local.json
+/project.config.json
+**/settings.local.json
+**/admins.local.json
+**/tcb_custom_login.json
+.env.*
+!.env.example
+*.p12
+*.pfx
+
+# Generated previews and local test artifacts
+/work/
+/preview-data.js
+
+/deployment/production/cloudbaserc.json

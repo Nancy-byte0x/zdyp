@@ -4,7 +4,7 @@
   "method": "微信开发者工具实际SDK调用，客户端计时；每条路径3次，无并发压测，首样本不等同强制冷启动，未测物理手机移动网络。",
   "results": {
     "expanded": {
-      "environment": "zdyp-d3going40edb34a58",
+      "environment": "example-dev-env",
       "at": "2026-12-03T15:22:54.249Z",
       "summary": {
         "kitchen.identity": {
@@ -132,7 +132,7 @@
       }
     },
     "production": {
-      "environment": "zdyp-prod-d0gzusqfpcaf7777a",
+      "environment": "example-prod-env",
       "at": "2026-12-03T15:25:47.757Z",
       "summary": {
         "kitchen.identity": {
@@ -250,7 +250,7 @@
       }
     },
     "productionAfter": {
-      "environment": "zdyp-prod-d0gzusqfpcaf7777a",
+      "environment": "example-prod-env",
       "at": "2026-12-04T04:53:59.247Z",
       "summary": {
         "kitchen.identity": {
@@ -446,7 +446,7 @@
     ]
   },
   "writeFlow": {
-    "environment": "zdyp-d3going40edb34a58",
+    "environment": "example-dev-env",
     "rows": [
       {
         "name": "kitchen",
@@ -570,7 +570,7 @@
     "cleanup": "移除测试私有食谱、撤下测试公开食谱、删除食谱本快照；审核/收藏/评论及撤销元数据仍保留待管理清理"
   },
   "firstNewRecipeFlow": {
-    "environment": "zdyp-d3going40edb34a58",
+    "environment": "example-dev-env",
     "rows": [
       {
         "name": "kitchen",
@@ -647,14 +647,14 @@
     "cleanup": "移除测试私有食谱、撤下测试公开食谱、删除食谱本快照；审核/收藏/评论及撤销元数据仍保留待管理清理"
   },
   "cleanupVerification": {
-    "environment": "zdyp-d3going40edb34a58",
+    "environment": "example-dev-env",
     "remainingPrivateFixtures": 0,
     "extraPrivateRemoved": 0,
     "extraBooksDeleted": 0,
     "remainingTestBooks": 0
   },
   "mediaAndProfileProbe": {
-    "environment": "zdyp-d3going40edb34a58",
+    "environment": "example-dev-env",
     "rows": [
       {
         "action": "read",

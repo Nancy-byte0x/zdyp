@@ -1,6 +1,9 @@
 const assert = require('assert');
-const {run} = require('../cloudfunctions/kitchen/migration');
-const admin = require('../cloudfunctions/kitchen/admins.json')[0];
+const fs=require('fs'),vm=require('vm'),path=require('path');
+const admin='fixture-admin';
+const box={module:{exports:{}},require:n=>n.includes('admins')?[admin]:require(path.resolve(__dirname,'../cloudfunctions/kitchen',n)),structuredClone};
+vm.runInNewContext(fs.readFileSync(require.resolve('../cloudfunctions/kitchen/migration'),'utf8'),box);
+const {run}=box.module.exports;
 const records = new Map();
 function collection(table) {
   let after='';

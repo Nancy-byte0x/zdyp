@@ -1,5 +1,6 @@
 const assert = require("assert"),
   path = require("path");
+Object.assign(require("../miniprogram/config"), {cloudEnv:"fixture-dev-env",ready:true,provider:"wechat"});
 global.setInterval = () => 0;
 let storage = {
     "zhongdeng.kitchen.v2": require("../miniprogram/utils/seed").create(),

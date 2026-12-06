@@ -1,9 +1,8 @@
 const https = require('https');
-const ENV = 'zdyp-prod-d0gzusqfpcaf7777a';
+const {cloudEnv: ENV, appId: APPID} = require('./settings');
 const crypto = require('crypto');
 // App identity is fixed server-side, never trusted from request data.
 const identityFor = (openid) => 'zdyp_' + crypto.createHash('sha256').update(APPID + ':' + openid).digest('base64url').slice(0,27);
-const APPID = 'wxa5eec1183b1b8723';
 function exchange(code, secret) {
   const query = new URLSearchParams({ appid: APPID, secret, js_code: code, grant_type: 'authorization_code' });
   return new Promise((resolve, reject) => {
@@ -55,7 +54,7 @@ function createHandler({ getSecret, sign, verify = exchange }) {
 }
 let app;
 exports.main = createHandler({
-  getSecret: () => process.env.WX_APP_SECRET,
+  getSecret: () => ENV && APPID ? process.env.WX_APP_SECRET : undefined,
   sign: async (openid) => {
     if (!app) {
       const credentials = require('./tcb_custom_login.json');
