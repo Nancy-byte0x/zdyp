@@ -96,7 +96,7 @@ HTTP入口仍要求微信安全模式的签名/AES解密及AppID校验，不能�
 
 ### 原生审核消息跨环境回写
 
-同一小程序的 `wxa_media_check` 原生订阅保留在原生云环境。接收函数先处理本环境已登记的 trace；仅在 `UNKNOWN_TRACE` 时，才向固定的正式 HTTPS 回调转交规范化结果。`WX_SECURITY_BRIDGE_URL` 仅在原生接收函数配置；两端配置同一独立的 `WX_SECURITY_BRIDGE_KEY`（至少 32 字符），并配置 `WX_APP_ID`。密钥不进入客户端或 Git。
+同一小程序的 `wxa_media_check` 原生订阅保留在原生云环境。接收函数先处理本环境已登记的 trace；仅在 `UNKNOWN_TRACE` 时，才向固定的正式 HTTPS 回调转交规范化结果。`WX_SECURITY_BRIDGE_URL` 仅在原生接收函数配置；两端配置同一独立的 `WX_SECURITY_BRIDGE_KEY`（至少 32 字符），并配置 `WX_APP_ID`。密钥不进入客户端或 Git。原生函数也支持通过被 Git 忽略的 `settings.local.json` 配置 `bridgeUrl` 和 `bridgeKey`，部署时作为服务端配置上传；环境变量优先。
 
 内部回传使用 HMAC-SHA256、五分钟时间窗和 AppID 校验；正式接收端仍要求本库已有 trace、图片和所有者凭证，重复事件沿用事务幂等处理。它不允许访问另一环境的业务数据，不接受客户端的审核通过标记。没有配置密钥时拒绝内部回传。
 

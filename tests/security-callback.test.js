@@ -30,6 +30,13 @@ function envelope(message,appId=settings.appId){
  const forged=await box.exports.main({...raw,SOURCE:'wx_callback',tcbContext:ctx,userInfo:ctx});assert.equal(forged.statusCode,403);assert.equal(handled,0);
  caller=ctx;await box.exports.main(raw);assert.equal(handled,1);
  await assert.rejects(box.exports.main({...raw,errcode:1}),/INCOMPLETE/);assert.equal(handled,1);
+ // Native cross-environment dispatch only follows a trusted unknown trace.
+ let forwarded=0;const bridgeSettings={appId:settings.appId,bridgeUrl:'https://fixture.invalid/callback',bridgeKey:'synthetic-bridge-key-'.repeat(3)};
+ const relayBox={exports:{},console:{info(){}},process:{env:{}},require:n=>n==='wx-server-sdk'?{init(){},database:()=>({}),getWXContext:()=>caller}:n==='./settings'?bridgeSettings:n==='./handler'?{handle:async()=>{throw Error('UNKNOWN_TRACE');}}:n==='./bridge'?{forward:async(url,key,appId,msg)=>{assert.equal(url,bridgeSettings.bridgeUrl);assert.equal(key,bridgeSettings.bridgeKey);assert.equal(msg.traceId,message.trace_id);forwarded++;return true;}}:require('../cloudfunctions/security_callback/'+n.slice(2))};
+ vm.runInNewContext(fs.readFileSync(require.resolve('../cloudfunctions/security_callback/index'),'utf8'),relayBox);
+ await relayBox.exports.main(raw);assert.equal(forwarded,1);
+ caller={SOURCE:'wx_client',APPID:settings.appId};assert.equal((await relayBox.exports.main(raw)).statusCode,403);assert.equal(forwarded,1);
+ caller=ctx;delete bridgeSettings.bridgeUrl;await assert.rejects(relayBox.exports.main(raw),/UNKNOWN_TRACE/);assert.equal(forwarded,1);
  const db=create(),file='cloud://fixture.bucket/covers/owner/sealed.jpg',owner='owner';
  db.rows.set('zdyp_kitchens/media_'+hash(message.trace_id),{recordType:'media_review',traceId:message.trace_id,fileID:file,ownerHash:owner,status:'processing'});
  db.rows.set('zdyp_kitchens/photo_'+hash(file),{recordType:'review_photo',fileID:file,ownerHash:owner,status:'processing'});
