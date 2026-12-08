@@ -2,7 +2,8 @@ const s = require("../../utils/store"),
   d = require("../../utils/domain"),
   ui = require("../../utils/ui");
 const menuModel=require("../../utils/menus");
-Page({
+const personalPage = require("../../utils/personal-page");
+Page(personalPage({
   data: {
     plans: [],
     recipes: [],
@@ -100,9 +101,12 @@ Page({
   cancel() {
     this.setData({ showForm: false, editingId:"" });
   },
-  save() {
+  async save() {
+    if(this.data.saving)return;
     if (!this.data.selected.length) return ui.toast("至少选一道菜吧");
+    this.setData({saving:true});
     try {
+      if(require('../../config').cloudEnv)await require('../../utils/content-check').text(String(this.data.name||'好好吃饭的一餐'));
       const recipes=s.read().recipes;
       const servingsByRecipe={};
       for(const id of this.data.selected) {
@@ -121,7 +125,7 @@ Page({
       this.setData({showForm:false,editingId:"",detailId:editingId});
       this.refresh();
       ui.toast(editingId ? "菜单已更新" : "菜单已保存");
-    }catch(error){ui.toast(error.message);}
+    }catch(error){ui.toast(error.message);}finally{this.setData({saving:false});}
   },
   buy(e) {
     try {
@@ -174,4 +178,4 @@ Page({
   recipes() {
     ui.tab("recipes");
   },
-});
+}));

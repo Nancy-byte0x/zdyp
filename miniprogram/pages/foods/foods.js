@@ -1,5 +1,6 @@
 const api=require('../../utils/sync'),ui=require('../../utils/ui');
-Page({
+const personalPage = require("../../utils/personal-page");
+Page(personalPage({
  data:{allowed:false,loading:true,busy:false,query:'',items:[],visible:[],editing:false,iconPicker:false,form:{},categories:[],arts:[],more:false},
  onShow(){this.load();},
  async load(){this.setData({loading:true,allowed:false,error:''});try{const r=await api.call('foodAdminList');this.items=r.items;this.setData({allowed:true,categories:r.categories,arts:r.arts.map(art=>({art,src:'/assets/'+art+'.png'}))});this.search();}catch(e){this.setData({allowed:false,error:e.message});}finally{this.setData({loading:false});}},
@@ -14,4 +15,4 @@ Page({
  icon(e){this.setData({'form.art':e.currentTarget.dataset.art,iconPicker:false});},
  close(){if(!this.data.busy)this.setData({editing:false});},stop(){},
  async save(){if(this.data.busy)return;const f=this.data.form;if(!f.name.trim())return ui.toast('请填写食材名称');this.setData({busy:true});try{await api.call('foodAdminSave',{food:{...f,aliases:f.aliasesText.split(/[，,、\n]/).map(s=>s.trim()).filter(Boolean)}});this.setData({editing:false});await api.catalog();await this.load();ui.toast('食材已保存');}catch(e){ui.toast(e.message);}finally{this.setData({busy:false});}}
-});
+}));

@@ -1,28 +1,12 @@
-const assert=require("assert"),fs=require("fs"),vm=require("vm");
-const text=[];let exportsCount=0;
-global.wx={
-  createCanvasContext:()=>({setFillStyle(){},fillRect(){},setFontSize(){},measureText:s=>({width:s.length*10}),fillText:s=>text.push(s),
-    drawImage(){},setStrokeStyle(){},setLineWidth(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},draw:(_,callback)=>callback()}),
-  getImageInfo:({fail})=>fail(),
-  canvasToTempFilePath:({success})=>{exportsCount++;success({tempFilePath:"wxfile://book-cover.jpg"});},
-};
-const cover=require("../miniprogram/utils/book-cover");
-function options(name) {
-  let result;
-  vm.runInNewContext(fs.readFileSync(require.resolve("../miniprogram/pages/"+name+"/"+name),"utf8"),{Page:p=>result=p,require:()=>({})});
-  return result;
-}
+const assert=require('assert'),vm=require('vm'),writer=require('../miniprogram/utils/pdf-writer');
 (async()=>{
-  const book={id:"book-test",title:"一周下饭菜",nickname:"小陶",count:2,page:0,isOwner:true,items:[{title:"番茄炒蛋",cover:"/missing.png",tags:["快手菜"],ingredients:[{name:"番茄"},{name:"鸡蛋"}]}]};
-  const image=await cover.prepare({},book.id,book);
-  assert(text.includes(book.title));assert(text.includes("番茄炒蛋"));assert(text.includes("番茄 · 鸡蛋"));
-  assert.equal(await cover.prepare({},book.id),image);assert.equal(exportsCount,1);
-  const manager=options("books"),reader=options("book");
-  manager.data.books=[{...book,status:"ready",shareImage:image}];
-  reader.id=book.id;reader.data={book,shareImage:image};
-  const fromList=manager.onShareAppMessage({target:{dataset:{id:book.id}}});
-  const fromReader=reader.onShareAppMessage();
-  assert.equal(fromList.title,fromReader.title);assert.equal(fromList.path,fromReader.path);assert.equal(fromList.imageUrl,fromReader.imageUrl);
-  assert.equal(fromList.imageUrl,"wxfile://book-cover.jpg");
-  console.log("✓ 食谱本内容绘制、封面缓存、时间轴和阅读页分享名称/地址/图片一致通过");
+ let chunks=[];const pdf=writer.create(async b=>chunks.push(Buffer.from(b)));
+ await assert.rejects(pdf.addPage(Buffer.from('bad'),1,1),/编码/);
+ // A separate writer after the intentionally invalid input.
+ chunks=[];const valid=writer.create(async b=>chunks.push(Buffer.from(b)));
+ for(let i=0;i<3;i++)await valid.addPage(i===0?vm.runInNewContext('new Uint8Array([255,216,255,217]).buffer'):Buffer.from([255,216,255,217]),10,20);
+ const result=await valid.finish(),data=Buffer.concat(chunks),text=data.toString('latin1');assert.equal(result.pages,3);assert.equal(result.bytes,data.length);
+ const start=Number(text.match(/startxref\n(\d+)/)[1]);assert.equal(text.slice(start,start+4),'xref');
+ const entries=text.slice(start).split('\n').slice(3,14);entries.forEach((line,i)=>assert.equal(text.slice(Number(line.slice(0,10)),Number(line.slice(0,10))+String(i+1).length+6),(i+1)+' 0 obj'));
+ assert(text.includes('/Count 3'));console.log('✓ 流式 PDF 字节数、三页引用和 xref 偏移正确，拒绝非法页面');
 })().catch(e=>{console.error(e);process.exitCode=1});

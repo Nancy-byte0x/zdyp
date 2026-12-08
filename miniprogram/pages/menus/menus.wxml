@@ -60,7 +60,7 @@
     <view class="empty" wx:if="{{!recipes.length}}" bindtap="recipes">先记一道拿手菜，再来搭菜单 →</view>
     <view class="stack section">
       <button class="btn btn-outline" bindtap="cancel">先放一放</button>
-      <button class="btn" bindtap="save">{{editingId?'保存修改':'存好这份菜单'}}</button>
+      <button class="btn" bindtap="save" loading="{{saving}}" disabled="{{saving}}">{{editingId?'保存修改':'存好这份菜单'}}</button>
     </view>
   </view>
 </view>

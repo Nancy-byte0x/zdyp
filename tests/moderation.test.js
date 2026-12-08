@@ -42,6 +42,7 @@ let suggest = "pass",
 const cloud = {
   openapi: {
     security: {
+      mediaCheckAsync:async()=>({trace_id:'unused'}),
       msgSecCheck: async () => {
         calls++;
         if (fail) throw Error("offline");
@@ -50,12 +51,13 @@ const cloud = {
       imgSecCheck: async () => ({ errCode: 0 }),
     },
   },
+  uploadFile:async ({cloudPath})=>({fileID:'cloud://env/'+cloudPath}),
   downloadFile: async () => ({ fileContent: Buffer.from("image") }),
   getTempFileURL: async () => ({ fileList: [] }),
 };
 const ctx = {
   module: { exports: {} },
-  require: (p) => (p === "crypto" ? crypto : p === "./sensitive-words.json" ? require("../cloudfunctions/community/sensitive-words.json") : [hash("admin")]),
+  require: (p) => (p === "./media-review" ? {queue:async(_cloud,_db,_openid,file)=>{const key='zdyp_kitchens/photo_'+hash(file);const r=rows.get(key);rows.set(key,{...r,status:'approved',mediaV2Complete:true});return 'approved';}} : p === "./freeze-photos" ? require("../cloudfunctions/community/freeze-photos") : p === "./rejected-files" ? require("../cloudfunctions/community/rejected-files") : p === "crypto" ? crypto : p === "./sensitive-words.json" ? require("../cloudfunctions/community/sensitive-words.json") : [hash("admin")]),
   Buffer,
 };
 vm.runInNewContext(
@@ -88,7 +90,7 @@ const recipe = {
   const longText = await m.assess(cloud, db, "alice", { ...recipe, note: "家常菜".repeat(700) + "去死吧" });
   assert(rows.get("zdyp_kitchens/" + longText.id).reasons.some((x) => x.includes("去死吧")));
   console.log("✓ 犯罪威胁辱骂及简单拆词转人工审核，烹饪措辞不误触，完整长文也扫描");
-  suggest = "risky";
+  suggest = "review";
   const changed = { ...recipe, title: "新菜" };
   result = await m.assess(cloud, db, "alice", changed);
   assert.equal(result.status, "pending");
@@ -136,10 +138,10 @@ const recipe = {
     contentHash: result.contentHash,
   });
   assert.equal(decision.status, "approved");
-  assert.equal(rows.get("zdyp_public_recipes/submitted").status, "approved");
+  assert.equal(rows.get("zdyp_public_recipes/submitted").status, "pending");
   assert.equal(rows.get("zdyp_public_recipes/submitted").collectionCount, 3);
   assert.equal(rows.get("zdyp_public_recipes/newer").status, "pending");
-  console.log("✓ 审核通过自动公开已提交的同版食谱，不误放行新版");
+  console.log("✓ 审核结论仅绑定当前版本，个人版不自动公开任何内容");
 
   assert.equal(
     (await m.assess(cloud, db, "alice", changed)).status,

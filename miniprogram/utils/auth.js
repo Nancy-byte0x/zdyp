@@ -91,16 +91,13 @@ async function save(nickname, path) {
   require("./store").notify();
   return res.profile;
 }
-async function avatar() {
-  const file = current.profile && current.profile.avatarFile;
-  if (!file) return "/assets/home.png";
-  try {
-    const res = await require("./cloud").getTempFileURL({ fileList: [file] });
-    return res.fileList[0].tempFileURL || "/assets/home.png";
-  } catch (e) {
-    return "/assets/home.png";
-  }
+async function avatar(){
+ const file=current.profile&&current.profile.avatarFile;if(!file)return '/assets/home.png';
+ try{const res=await require('./cloud').getTempFileURL({fileList:[file]});const f=(res.fileList||[]).find(f=>f.fileID===file&&f.tempFileURL&&(f.status==null||f.status===0));if(f)return f.tempFileURL;}catch(_){}
+ try{const res=await require('./sync').call('privateFiles',{fileIds:[file]});const f=(res.files||[]).find(f=>f.fileID===file&&f.tempFileURL);if(f)return f.tempFileURL;}catch(_){}
+ return '/assets/home.png';
 }
+
 module.exports = {
   complete,
   info,

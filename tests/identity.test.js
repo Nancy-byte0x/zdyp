@@ -69,6 +69,8 @@ function load(name) {
           ? crypto
           : p === "./recipe-classification"
             ? require("../cloudfunctions/"+name+"/recipe-classification")
+            : p === "./recipe-input" ? require("../cloudfunctions/"+name+"/recipe-input")
+            : p === "./review-files" ? require("../cloudfunctions/"+name+"/review-files")
             : p === "./moderation"
             ? {
                 assertSafePublic: async () => {},
@@ -165,101 +167,10 @@ const empty = () => ({
   assert.ok((await community({ action: "checkRecipe", recipe: { ...recipe, coverFile: "", coverLocal: "tmp/photo.jpg" } })).error);
   assert.ok((await community({ action: "checkRecipe", recipe: { ...recipe, coverFile: "https://invalid/photo.jpg" } })).error);
   console.log("✓ 默认插画可审核，未上传和非法封面仍被拒绝");
-  r = await community({ action: "publish", recipe });
-  assert.equal(r.pending, false);
-  assert.ok(r.id);
-  const id = r.id;
-  const firstPublishedAt = records.get("zdyp_public_recipes/" + id).publishedAt;
-  orderCalls.length = 0;
-  await community({ action: "list", sort: "popular" });
-  assert.deepEqual(orderCalls, [["collectionCount", "desc"], ["publishedAt", "desc"], ["_id", "desc"]]);
-  orderCalls.length = 0;
-  await community({ action: "list", sort: "latest" });
-  assert.deepEqual(orderCalls, [["publishedAt", "desc"], ["_id", "desc"]]);
-  assert.equal(records.get("zdyp_public_recipes/" + id).recipe.servings, 1);
-  assert.equal(records.get("zdyp_public_recipes/" + id).recipe.ingredients[1].quantity, 0);
-  assert.equal(records.get("zdyp_public_recipes/" + id).recipe.ingredients[1].isSeasoning, true);
-  assert.equal(records.get("zdyp_public_recipes/" + id).author.nickname, "小陶");
-  console.log("✓ 发布作者从服务器资料读取，忽略伪造作者");
-  assert.equal((await community({ action: "list" })).recipes.length, 1);
-  records.get("zdyp_public_recipes/" + id).status = "pending";
-  assert.ok((await community({ action: "get", id })).error);
-  console.log("✓ 未审核分享链接不可读取");
-  records.get("zdyp_public_recipes/" + id).status = "approved";
-  openid = "bob";
-  r = await community({ action: "get", id });
-  assert.equal(r.recipe.author, "小陶");
-  assert.equal(r.recipe.authorId, hash("public|alice"));
-  assert.ok(!JSON.stringify(r).includes('"owner"'));
-  console.log("✓ 公开链接保留作者标识，不返回私有身份");
-  assert.equal(r.recipe.isOwner, false);
-  let saved = await community({ action: "collect", recipeId: id });
-  assert.equal(saved.collectionCount, 1);
-  saved = await community({ action: "collect", recipeId: id });
-  assert.equal(saved.collectionCount, 1);
-  openid = "alice";
-  assert((await community({ action: "collect", recipeId: id })).error);
-  assert.equal((await community({ action: "get", id })).recipe.isOwner, true);
-  await community({ action: "publish", recipe });
-  assert.equal(records.get("zdyp_public_recipes/" + id).publishedAt, firstPublishedAt);
-  assert.equal(
-    (await community({ action: "get", id })).recipe.collectionCount,
-    1,
-  );
-  openid = "bob";
-  console.log("✓ 作者识别、收藏去重与重新发布后统计保留");
-
-  await kitchen({
-    action: "profile",
-    owner: hash("bob"),
-    nickname: "小乙",
-    avatarFile: "",
-  });
-  const comment = {
-    action: "comment",
-    recipeId: id,
-    text: "这道菜好吃",
-    requestId: "retry-1",
-    nickname: "冒名",
-  };
-  const posted = await community(comment);
-  assert.ok(posted.id);
-  await community(comment);
-  const comments = await community({ action: "comments", recipeId: id });
-  assert.equal(comments.comments.length, 1);
-  assert.equal(comments.comments[0].nickname, "小乙");
-  assert.equal(comments.comments[0].mine, true);
-  assert.ok(!JSON.stringify(comments).includes('"owner"'));
-  console.log("✓ 评论绑定真实作者，重试不重复，列表不泄露身份");
-  assert.ok((await community({ ...comment, text: " " })).error);
-  assert.ok((await community({ ...comment, text: "字".repeat(501) })).error);
-  records.get("zdyp_public_recipes/" + id).status = "pending";
-  assert.ok((await community({ ...comment, requestId: "retry-2" })).error);
-  assert.ok((await community({ action: "comments", recipeId: id })).error);
-  console.log("✓ 拒绝空评论、超长评论及非公开食谱评论访问");
-  openid = "alice";
-  assert.ok((await community({ action: "publish", recipe: { ...recipe, adapted: true } })).error);
-  records.get("zdyp_public_recipes/" + id).status = "approved";
-  const account = records.get("zdyp_kitchens/" + hash("alice"));
-  account.state.recipes = [{ ...recipe, servings: 1, author: "我的家常" }];
-  records.set("zdyp_kitchens/" + hash("bob"), { state: { ...empty(), recipes: [{ ...recipe, id: "saved-copy", mine: true }] } });
-  const savedCopy = JSON.stringify(records.get("zdyp_kitchens/" + hash("bob")));
-  const deletion = await kitchen({ action: "write", revision: account.revision, owner: hash("alice"), state: empty() });
-  assert.ok(!deletion.error);
-  assert.equal(records.get("zdyp_public_recipes/" + id).status, "withdrawn");
-  assert.equal((await community({ action: "list" })).recipes.length, 0);
-  openid = "bob";
-  assert.ok((await community({ action: "get", id })).error);
-  assert.equal(JSON.stringify(records.get("zdyp_kitchens/" + hash("bob"))), savedCopy);
-  assert.equal((await community({ action: "sourceStatus", id })).status, "withdrawn");
-  records.get("zdyp_public_recipes/" + id).withdrawnFrom = "rejected";
-  assert.equal((await community({ action: "sourceStatus", id })).status, "restricted");
-  console.log("✓ 删除原作同步撤下广场，不改动他人收藏副本");
-  openid = "";
-  assert.ok((await kitchen({ action: "read" })).error);
-  assert.ok((await community({ action: "list" })).error);
-  console.log("✓ 缺失微信身份的请求被拒绝");
-})().catch((e) => {
-  console.error(e);
-  process.exitCode = 1;
-});
+  const before=JSON.stringify([...records]);
+  for(const action of ["publish","list","get","collect","commentAdd","comments","sourceStatus","bookCreate","bookGet","bookProcess","bookDelete","bookList","bookClose"]){
+   const result=await community({action,recipe,id:"legacy",owner:"alice"});assert(result.error&&result.error.includes("个人版"),action);
+  }
+  assert.equal(JSON.stringify([...records]),before);
+  console.log("✓ 个人版拒绝旧客户端全部公开/评论/食谱本路径，保留历史记录");
+})().catch(e=>{console.error(e);process.exitCode=1;});

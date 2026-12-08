@@ -3,7 +3,8 @@ const s = require("../../utils/store"),
   ui = require("../../utils/ui"),
   media = require("../../utils/media"),
   filters = require("../../utils/recipe-filters");
-Page({
+const personalPage = require("../../utils/personal-page");
+Page(personalPage({
   data: {
     opening: false,
     turningId: "",
@@ -17,7 +18,7 @@ Page({
     extraFilterCount: 0,
   },
   onShow() {
-    ui.selectTab(this, 1);
+    ui.selectTab(this, 2);
     this.visible = true;
     this.authorAvatars = {};
     this.refresh();
@@ -37,30 +38,6 @@ Page({
     this.closeFilters();
     clearTimeout(this.turnTimer);
     ui.unwatch(this);
-  },
-  async loadAuthorAvatars() {
-    if (this.loadingAuthors) return;
-    this.loadingAuthors = true;
-    try {
-      while (this.visible) {
-        const ids = [...new Set((this.data.items || []).filter(r => r.originAuthor)
-          .map(r => r.originId).filter(id => id && !this.authorAvatars[id]))].slice(0, 4);
-        if (!ids.length) break;
-        await Promise.all(ids.map(async id => {
-          try {
-            const original = await require("../../utils/community").get(id);
-            this.authorAvatars[id] = original.authorAvatar || "/assets/home.png";
-          } catch (_) { this.authorAvatars[id] = "/assets/home.png"; }
-        }));
-        if (this.visible) {
-          const updates = {};
-          this.data.items.forEach((r, i) => {
-            if (ids.includes(r.originId)) updates["items[" + i + "].originAvatar"] = this.authorAvatars[r.originId];
-          });
-          this.setData(updates);
-        }
-      }
-    } finally { this.loadingAuthors = false; }
   },
   authorAvatarError(e) {
     const id = e.currentTarget.dataset.id;
@@ -83,6 +60,7 @@ Page({
       // Keep the bundled rules when the cloud is unavailable.
     }
   },
+
   refresh() {
     const state = s.read();
     const classify = filters.inventoryIndex(state.inventory);
@@ -96,7 +74,7 @@ Page({
         mainCount: d.mainCount(r), ...classify(r),
         originAvatar: (this.authorAvatars || {})[
           (r.originAuthor && r.originAuthor.publicId) || r.publicId
-        ] || "/assets/home.png",
+        ] || (r.originAuthor && r.originAuthor.avatarFile ? media.src({coverFile:r.originAuthor.avatarFile,art:"home"}) : "/assets/home.png"),
         originId: (r.originAuthor && r.originAuthor.publicId) || r.publicId,
       }));
     all.forEach((r) => { r.ready = r.missing === 0; });
@@ -118,7 +96,6 @@ Page({
       filtersActive: Object.values(this.data.selectedFilters).some(Boolean),
       items: rows.slice(0, limit).map(r => ({...r, originAvatar: (this.authorAvatars || {})[r.originId] || r.originAvatar})), moreItems: rows.length > limit,
     });
-    this.loadAuthorAvatars();
   },
   loadMore() { this.applyFilters(true); },
   search(e) {
@@ -144,4 +121,4 @@ Page({
   menus() {
     ui.go("menus");
   },
-});
+}));

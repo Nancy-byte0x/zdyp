@@ -3,7 +3,6 @@
     "pages/home/home",
     "pages/fridge/fridge",
     "pages/recipes/recipes",
-    "pages/plaza/plaza",
     "pages/recipe/recipe",
     "pages/editor/editor",
     "pages/shopping/shopping",
@@ -12,7 +11,7 @@
     "pages/review/review",
     "pages/foods/foods",
     "pages/books/books",
-    "pages/book/book"
+    "pages/drafts/drafts"
   ],
   "window": {
     "navigationBarTitleText": "总算有谱",
@@ -27,20 +26,16 @@
     "backgroundColor": "#FBF3E9",
     "list": [
       {
+        "pagePath": "pages/home/home",
+        "text": "今天"
+      },
+      {
         "pagePath": "pages/fridge/fridge",
         "text": "冰箱"
       },
       {
         "pagePath": "pages/recipes/recipes",
         "text": "食谱"
-      },
-      {
-        "pagePath": "pages/home/home",
-        "text": "今天"
-      },
-      {
-        "pagePath": "pages/plaza/plaza",
-        "text": "广场"
       },
       {
         "pagePath": "pages/account/account",

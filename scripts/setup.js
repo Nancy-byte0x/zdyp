@@ -6,8 +6,14 @@ const config=fs.existsSync(path.join(root,'config.local.json'))?read('config.loc
 function write(file,value,force=false){const p=path.join(root,file);if(force||!fs.existsSync(p))fs.writeFileSync(p,JSON.stringify(value,null,2)+'\n');}
 const refresh=process.argv.includes('--refresh');
 write('miniprogram/settings.local.json',config,refresh);
+// The mini-program runtime imports JS modules, not Node-style JSON modules.
+// Preserve the existing local configuration unless refresh was explicitly requested.
+const clientSettings='miniprogram/settings.local.js';
+if(refresh||!fs.existsSync(path.join(root,clientSettings)))
+ fs.writeFileSync(path.join(root,clientSettings),'module.exports = '+JSON.stringify(read('miniprogram/settings.local.json'),null,2)+';\n');
 const server={cloudEnv:config.production.cloudEnv,appId:config.appId};
-for(const folder of ['runtime','functions/zdyp_login','functions/zdyp_kitchen','functions/zdyp_community'])write('deployment/production/'+folder+'/settings.local.json',server,refresh);
+if(fs.existsSync(path.join(root,'cloudfunctions/security_callback')))write('cloudfunctions/security_callback/settings.local.json',{appId:config.appId},refresh);
+for(const folder of ['runtime','functions/zdyp_login','functions/zdyp_kitchen','functions/zdyp_community',...(fs.existsSync(path.join(root,'deployment/production/functions/zdyp_security_callback'))?['functions/zdyp_security_callback']:[])])write('deployment/production/'+folder+'/settings.local.json',server,refresh);
 for(const folder of ['kitchen','community','maintenance'])write('cloudfunctions/'+folder+'/admins.local.json',[]);
 for(const folder of ['zdyp_kitchen','zdyp_community'])write('deployment/production/functions/'+folder+'/admins.local.json',[]);
 const project=fs.existsSync(path.join(root,'project.local.json'))?read('project.local.json'):read('project.config.example.json');

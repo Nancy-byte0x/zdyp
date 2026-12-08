@@ -7,7 +7,8 @@ const s = require("../../utils/store"),
   media = require("../../utils/media"),
   d = require("../../utils/domain"),
   seasonings = require("../../utils/seasonings");
-Page({
+const personalPage = require("../../utils/personal-page");
+Page(personalPage({
   data: {
     coverFile: "",
     coverLocal: "",
@@ -45,16 +46,24 @@ Page({
     note: "",
     showRaw: true,
     saving: false,
+    checkingImages: false,
     fromPlaza: false,
   },
   onLoad(q) {
+    const reviewOwner=require('../../utils/auth').info().owner;
+    if(q.reviewId){this.reviewId=q.reviewId;require('../../utils/community').myReview(q.reviewId).then(result=>{
+      if(this.closed||require('../../utils/auth').info().owner!==reviewOwner)return;
+      const r=result.recipe;this.recipeId=r.id||s.id('r');this.original=r;
+      this.setData({title:r.title,coverFile:r.coverFile||'',coverSrc:media.src(r),minutes:r.minutes,servings:r.servings,difficulty:r.difficulty,tags:(r.tags||[]).join('，'),ingredients:r.ingredients,stepsText:r.steps.join('\n'),stepRows:require('../../utils/steps').rows(r.steps,r.stepImages),note:r.note||'',dismissedAutoTags:r.dismissedAutoTags||[]});
+      this.setData({activeStep:this.data.stepRows[0].key});this.updateEstimate();this.recommendTags();
+    }).catch(e=>ui.toast(e.message));}
     this.editorHeight = wx.getWindowInfo && wx.getWindowInfo().windowHeight;
     this.autoVoice = q.voice === "1";
     if (q.mode === "fridge") {
       this.setData({ mode: "fridge" });
       wx.setNavigationBarTitle({ title: "批量记下食材" });
     }
-    if (q.from === "plaza") this.setData({ fromPlaza: true });
+
     if (q.id) {
       const r = s.recipe(q.id);
       if (r) {
@@ -343,6 +352,7 @@ Page({
     if (this.voice) this.voice.stop();
   },
   onUnload() {
+    this.closed=true;
     if (this.coverSubscription) this.coverSubscription();
     if (this.voice) this.voice.destroy();
   },
@@ -472,7 +482,9 @@ Page({
     if (state.mode === "fridge") {
       if (!state.storedOn || state.storedOn > d.today())
         return ui.toast("请选择今天或之前的存放日期");
+      this.setData({saving:true});
       try {
+        if(config.cloudEnv)await require('../../utils/content-check').text(ingredients.map(i=>i.name+' '+i.unit).join('\n'));
         s.addInventory(
           ingredients.map((i) => ({
             ...i,
@@ -485,7 +497,7 @@ Page({
         wx.navigateBack();
       } catch (e) {
         ui.toast(e.message);
-      }
+      }finally{this.setData({saving:false});}
       return;
     }
     const steps = state.stepsText
@@ -514,14 +526,16 @@ Page({
       return ui.toast("份数请填 1 至 20 的整数");
     if (!Number.isFinite(Number(state.minutes)) || Number(state.minutes) <= 0)
       return ui.toast("请填写有效的烹饪时间");
-    this.setData({ saving: true });
+    this.setData({ saving: true, checkingImages:false });
     try {
       let coverFile = state.coverFile;
       if (config.cloudEnv && state.coverLocal && !coverFile) {
         try {
           coverFile = await media.upload(state.coverLocal);
         } catch (error) {
-          throw Error("封面：" + media.photoError(error) + "。照片已保留，可再次保存");
+          this.setData({saving:false,checkingImages:false});
+          wx.showModal({title:"封面上传未完成",content:media.photoError(error)+"\n照片已保留，可稍后重试。",showCancel:false});
+          return;
         }
         this.setData({coverFile, coverLocal: "", coverSrc: media.src({coverFile})});
       }
@@ -551,31 +565,39 @@ Page({
         note: state.note,
         art: (this.original && this.original.art) || "rice",
       };
+      if(!draft.id||draft.example){draft.id=s.id('r');draft.example=false;}this.recipeId=draft.id;
       draft.tags = require("../../utils/food-type").tags(draft);
       if(draft.tags.length>8) throw Error("最多保存8个标签（含荤素），请取消部分标签");
       if (config.cloudEnv) {
         const community = require("../../utils/community");
-        if (draft.sharedId && !draft.originAuthor && !draft.adapted && !draft.publicId && !draft.example) {
-          // Publish performs the safety check and updates the same author/source record.
-          const result = await community.publish(draft);
-          draft.sharedId = result.id;
-          draft.reviewStatus = result.reviewStatus;
-          delete draft.reviewId; // The previous review belongs to the previous content.
-        } else {
-          const check = await community.checkRecipe(draft);
-          draft.reviewStatus = check.status;
-          draft.reviewId = check.id;
+        const reviewOwner=require('../../utils/auth').info().owner;
+        const check=await require('../../utils/recipe-review').waitForResult(draft,{
+          check:r=>community.checkRecipe(r),
+          active:()=>!this.closed&&require('../../utils/auth').info().owner===reviewOwner,
+          onProcessing:()=>this.setData({checkingImages:true}),
+        });
+        if(!check){if(!this.closed)this.setData({saving:false,checkingImages:false});return;}
+        this.setData({checkingImages:false});
+        if(check.recipe){Object.assign(draft,check.recipe);draft.coverLocal='';}
+        draft.reviewStatus = check.status;
+        draft.reviewId = check.id;
+        if(check.status!=='approved'){
+          this.setData({saving:false});
+          if(check.automaticPending){ui.toast('图片仍在检测中，请稍后再次保存');return;}
+          ui.toast(check.status==='rejected'?'内容未通过审核，请修改后重试':'已提交审核，原食谱保持不变');
+          if(check.status==='pending')wx.redirectTo({url:'/pages/drafts/drafts'});
+          return;
         }
       }
       const id = s.saveRecipe(draft);
       if (draft.reviewStatus === "pending")
-        ui.toast(draft.sharedId ? "修改已提交广场审核" : "已保存，内容待管理员审核");
+        ui.toast("已保存，内容待管理员审核");
       if (draft.reviewStatus === "rejected")
-        ui.toast("已保存为私人记录，审核未通过，不能公开");
+        ui.toast("已保存为私人记录，内容需修改");
       wx.redirectTo({ url: "/pages/recipe/recipe?id=" + id });
     } catch (e) {
       ui.toast(e.message);
-      this.setData({ saving: false });
+      this.setData({ saving: false,checkingImages:false });
     }
   },
-});
+}));

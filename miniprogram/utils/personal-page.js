@@ -1,0 +1,1 @@
+module.exports = function(page) {const show=page.onShow;page.onShow=function(...args){if(wx.hideShareMenu)wx.hideShareMenu({menus:['shareAppMessage','shareTimeline']});return show&&show.apply(this,args);};return page;};

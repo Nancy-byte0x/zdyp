@@ -1,6 +1,7 @@
 const api = require("../../utils/community"),
   ui = require("../../utils/ui");
-Page({
+const personalPage = require("../../utils/personal-page");
+Page(personalPage({
   data: { items: [], loading: true, allowed: false, error: "", busy: false },
   async onShow() {
     this.load();
@@ -36,7 +37,7 @@ Page({
     const status = e.currentTarget.dataset.status;
     ui.confirm(
       status === "approved" ? "通过这版内容？" : "拒绝这版内容？",
-      "审核结论仅适用于当前文字和图片；已提交广场的内容通过后会自动显示。",
+      "审核结论仅适用于当前文字和图片，不对外发布内容。",
       async () => {
         this.setData({ busy: true });
         try {
@@ -50,4 +51,4 @@ Page({
       },
     );
   },
-});
+}));

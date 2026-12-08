@@ -25,15 +25,16 @@
       </button>
       <view class="muted avatar-caption">点击选择头像</view>
       <view class="field"><text class="label">厨房里的称呼</text><input name="nickname" type="nickname" maxlength="24" value="{{nickname}}" bindinput="nickname" bindblur="nickname" placeholder="填写昵称" placeholder-style="color:#9B8570" /></view>
-      <view class="note section">头像和昵称由你主动选择。发布食谱时，会随食谱一起展示。</view>
+      <view class="note section">头像和昵称由你主动选择。用于识别自己的私人厨房。</view>
       <button class="link" bindtap="cancelEdit" disabled="{{saving}}">取消修改</button>
       <button class="btn section" form-type="submit" loading="{{saving}}" disabled="{{saving}}">保存厨房名片</button>
     </form>
   </view>
   <view class="panel section">
     <block wx:if="{{account.complete}}">
-    <view class="personal-row" bindtap="books"><text>分享食谱本</text><text class="muted">选好家常，分享给好友 ›</text></view>
+    <view class="personal-row" bindtap="books"><text>导出食谱本</text><text class="muted">保存一份 PDF 备份 ›</text></view>
     <button class="personal-row" open-type="feedback"><text>意见反馈</text><text class="muted">反馈问题或建议 ›</text></button>
+    <view class="personal-row" bindtap="drafts"><text>提交中的食谱</text><text class="muted">查看、修改或撤回 ›</text></view>
     </block>
     <view wx:if="{{isAdmin}}" class="personal-row" bindtap="foods"><text>食材管理</text><text class="muted">维护食材与图标 ›</text></view>
     <view wx:if="{{isAdmin}}" class="personal-row" bindtap="review"><text>内容审核</text><text class="muted">查看待审内容 ›</text></view>

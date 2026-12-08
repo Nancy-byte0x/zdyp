@@ -16,6 +16,7 @@ for (const f of files) {
     cp.execFileSync(process.execPath, ["--check", f]);
     const source = fs.readFileSync(f, "utf8");
     for (const match of source.matchAll(/require\(["'](\.[^"']+)["']\)/g)) {
+      if (match[1].endsWith(".json")) throw Error("小程序启动模块不能直接 require JSON，请生成 JS 模块：" + f);
       const target = path.resolve(path.dirname(f), match[1]);
       if (!fs.existsSync(target) && !fs.existsSync(target + ".js"))
         throw Error("Missing local module " + match[1] + " from " + f);

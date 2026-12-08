@@ -25,6 +25,8 @@ macOS 部署命令示例，其他平台使用安装目录内对应 CLI：
 /path/to/wechat-cli cloud functions deploy --env YOUR_ENV_ID --names kitchen community --project "$PWD" --remote-npm-install
 ```
 
+审核图片推送在原生环境使用 `event / wxa_media_check → security_callback`，无需 HTTP 回调地址和 Token/AESKey。接收函数校验平台可信来源，具体配置及验收边界见 [内容安全说明](../docs/CONTENT_SAFETY.md)。独立正式环境不能直接套用该订阅，需另行核实接收与分发。
+
 ## 独立 CloudBase 正式接入
 
 适合原生小程序环境之外的独立 CloudBase。它额外需要自定义登录、微信身份关联和存储授权，不能只替换客户端环境 ID。

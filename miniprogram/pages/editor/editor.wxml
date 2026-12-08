@@ -1,5 +1,4 @@
 <view class="page">
-  <view class="warning section" wx:if="{{fromPlaza}}">先保存到我的食谱，再从详情页确认发布到广场。</view>
   <view wx:if="{{mode==='recipe'}}" class="cover-editor">
     <image class="cover-preview" src="{{coverSrc}}" mode="{{coverFile || coverLocal ? 'aspectFill' : 'aspectFit'}}" />
     <view class="cover-caption">
@@ -188,7 +187,7 @@
       </picker>
     </view>
   </view>
-  <button class="btn section" loading="{{saving}}" disabled="{{saving||recording||uploading||voicePhase!=='idle'}}" bindtap="save">{{mode==='fridge'?'放进我的冰箱':'收进我的食谱'}}</button>
+  <button class="btn section" loading="{{saving}}" disabled="{{saving||recording||uploading||voicePhase!=='idle'}}" bindtap="save">{{checkingImages?'正在检查图片…':(mode==='fridge'?'放进我的冰箱':'收进我的食谱')}}</button>
   <view wx:if="{{stepKeyboardHeight}}" style="height:{{stepKeyboardHeight}}px" />
 </view>
 

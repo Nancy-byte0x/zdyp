@@ -67,7 +67,7 @@ async function load(ids, publicOnly = false) {
     }
     const publicIds = fresh.filter((id) => !resolved.has(id));
     if (publicIds.length) {
-      const result = await require("./sync").call("publicCovers", { fileIds: publicIds });
+      const result = await require("./sync").call("privateFiles", { fileIds: publicIds });
       (result.files || []).forEach(remember);
     }
   } catch (e) {
@@ -181,11 +181,18 @@ async function compress(path) {
 }
 function photoError(error) {
   const detail = String(error && (error.errMsg || error.message) || "");
-  if (/network|timeout|网络|超时/i.test(detail)) return "网络连接失败";
-  if (/permission|denied|auth|权限|登录/i.test(detail)) return "登录或上传权限无效";
-  if (/格式|大小|500KiB|图片不能超过/.test(detail)) return detail;
+  // Business responses have already been sanitized by the upload function.
+  if(error&&error.business&&detail)return detail;
+  const parsed=/(?:errCode|errorCode|error_code|\bcode)\s*[:=]\s*['"]?(-?\d+)/i.exec(detail)||/\bfail\s+(-\d+)/i.exec(detail);
+  const code=error&&(error.errCode||error.code)||parsed&&parsed[1];
+  const suffix=code?"（"+code+"）":"";
+  if(/url not in domain list|not.*legal domain|合法域名/i.test(detail))return '图片上传域名尚未配置，请联系开发者';
+  if(error&&error.uploadStage==='read')return "本机照片读取失败"+suffix;
+  if (/network|timeout|网络|超时/i.test(detail)) return "网络连接失败"+suffix;
+  if (/permission|denied|auth|权限|登录/i.test(detail)) return "登录或上传权限无效"+suffix;
+  if (/格式|大小|500KiB|图片不能超过|内容安全检测|更换图片/.test(detail)) return detail;
   if (/no such file|not found.*file/i.test(detail)) return "本机照片文件不存在";
-  return "上传服务未完成请求" + (error && (error.errCode || error.code) ? "（" + (error.errCode || error.code) + "）" : "");
+  return "上传服务未完成请求"+suffix;
 }
 async function pick(source) {
   const file = await choose(source);

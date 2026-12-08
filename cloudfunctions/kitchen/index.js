@@ -130,6 +130,7 @@ exports.main = async (event) => {
     const owner = crypto.createHash("sha256").update(OPENID).digest("hex");
     if (event.action === "migrateCollections") return await require("./migration").run(db, owner, event);
     if (event.action === "identity") return { owner };
+    if(event.action==='uploadMetadata')return await require('./upload-metadata').create(cloud,OPENID,event.folder);
     if (event.action === "uploadPhoto" || event.action === "verifyPhoto") {
       let bytes;
       if (event.action === "verifyPhoto") {
@@ -147,19 +148,34 @@ exports.main = async (event) => {
         bytes.subarray(0,8).toString("hex")==="89504e470d0a1a0a" ? "png" :
         bytes.toString("ascii",0,4)==="RIFF" && bytes.toString("ascii",8,12)==="WEBP" ? "webp" : "";
       if (!ext || bytes.length>512000) return {error:"图片格式或大小不正确"};
-      if (event.action === "verifyPhoto") return {fileID:event.fileID};
-      const folder=event.folder==="avatars" ? "avatars" : "covers";
-      const cloudPath=folder+"/"+owner+"/"+Date.now()+"-"+crypto.randomBytes(12).toString("hex")+"."+ext;
-      const saved=await cloud.uploadFile({cloudPath,fileContent:bytes});
-      return {fileID:saved.fileID};
+      const photoStatus=await require('./moderation').inspectUpload(cloud,bytes,ext);
+      if(photoStatus==='rejected'){
+        if(event.action==='verifyPhoto'){
+          const previous=await document(owner),used=previous&&((previous.profile&&previous.profile.avatarFile===event.fileID)||(previous.state&&(previous.state.recipes||[]).some(r=>r.coverFile===event.fileID||(r.stepImages||[]).some(i=>i.coverFile===event.fileID))));
+          if(!used&&cloud.deleteFile)await cloud.deleteFile({fileList:[event.fileID]});
+        }
+        return {error:'图片内容安全检测未通过，请更换图片'};
+      }
+      const folder=event.folder==='avatars'?'avatars':'covers';
+      const fingerprint=crypto.createHash('sha256').update(bytes).digest('hex');
+      const saved=await cloud.uploadFile({cloudPath:folder+'/'+owner+'/sealed-'+fingerprint+'-'+crypto.randomBytes(12).toString('hex')+'.'+ext,fileContent:bytes});
+      await db.collection('zdyp_kitchens').doc('photo_'+crypto.createHash('sha256').update(saved.fileID).digest('hex')).set({data:{recordType:'review_photo',ownerHash:owner,fileID:saved.fileID,fingerprint,status:photoStatus,ruleVersion:2,createdAt:Date.now()}});
+      if(event.action==='verifyPhoto'&&cloud.deleteFile)try{await cloud.deleteFile({fileList:[event.fileID]});}catch(_){}
+      const reviewStatus=await require('./media-review').queue(cloud,db,OPENID,saved.fileID);
+      return {fileID:saved.fileID,reviewStatus};
     }
     await prepare();
     if (["foodAdminList", "foodAdminSave"].includes(event.action)) return await require("./food-admin").handle(cloud, db, OPENID, event);
+    if(event.action==='checkText'){
+      if(typeof event.text!=='string'||event.text.length>5000)return {error:'文字格式不正确'};
+      for(let start=0;start<event.text.length;start+=1700)await require('./moderation').assertSafePublic(cloud,OPENID,{text:event.text.slice(start,start+1800)});
+      return {safe:true,securityPolicy:'strict-v1'};
+    }
     if (event.action === "read") {
       const record = await document(owner);
       return {
         owner,
-        state: record ? record.state || null : null,
+        state: record&&record.state?{...record.state,recipes:(record.state.recipes||[]).filter(r=>!['pending','rejected','withdrawn'].includes(r.reviewStatus))}:null,
         revision: record ? record.revision || 0 : 0,
         profile: record ? record.profile || null : null,
       };
@@ -168,7 +184,7 @@ exports.main = async (event) => {
       if (event.owner !== owner) return { error: "微信账号已变更，请重新登录" };
       const nickname =
         typeof event.nickname === "string" ? event.nickname.trim() : "";
-      const avatarFile = event.avatarFile || "";
+      let avatarFile = event.avatarFile || "";
       if (!nickname || nickname.length > 24)
         return { error: "昵称须为 1 到 24 个字" };
       if (
@@ -179,7 +195,13 @@ exports.main = async (event) => {
             !avatarFile.includes("/avatars/" + owner + "/")))
       )
         return { error: "请重新选择自己的头像" };
-      await require("./moderation").assertSafePublic(cloud, OPENID, { text: nickname, avatarFile, scene: 1 });
+      if(avatarFile){
+        const candidate={coverFile:avatarFile,stepImages:[]};await require('./freeze-photos').freeze(cloud,db,OPENID,candidate,new Set(),'avatars');avatarFile=candidate.coverFile;
+        await require('./media-review').queue(cloud,db,OPENID,avatarFile);
+        const proof=await db.collection('zdyp_kitchens').doc('photo_'+crypto.createHash('sha256').update(avatarFile).digest('hex')).get().catch(()=>({data:null}));
+        if(!proof.data||!proof.data.mediaV2Complete||proof.data.status!=='approved')return {error:'头像安全检测尚未通过，请稍后重试或更换头像'};
+      }
+      await require("./moderation").assertSafePublic(cloud, OPENID, { text: nickname, scene: 1 });
       const profile = { nickname, avatarFile };
       await db.runTransaction(async (tx) => {
         const ref = tx.collection("zdyp_kitchens").doc(owner);
@@ -202,16 +224,29 @@ exports.main = async (event) => {
         return { error: "微信账号已变更，请重新登录" };
       const state = validate(event.state);
       const oldKitchen = await document(owner);
-      for (const r of state.recipes) {
-        if (r.author !== "我的家常" || r.originAuthor || !r.coverFile) continue;
-        const old =
-          oldKitchen &&
-          oldKitchen.state &&
-          oldKitchen.state.recipes.find((x) => x.id === r.id);
-        const moderation = require("./moderation");
-        if (!old || moderation.digest(old) !== moderation.digest(r))
-          await moderation.assess(cloud, db, OPENID, r);
+      const names=[...state.inventory,...state.shopping,...state.plans].map(i=>[i.name,i.unit,i.category].filter(Boolean).join(' ')).filter(Boolean).join('\n');
+      const oldNames=oldKitchen&&oldKitchen.state?[...oldKitchen.state.inventory,...oldKitchen.state.shopping,...oldKitchen.state.plans].map(i=>[i.name,i.unit,i.category].filter(Boolean).join(' ')).filter(Boolean).join('\n'):'';
+      if(names&&names!==oldNames){for(let start=0;start<names.length;start+=1700)await require('./moderation').assertSafePublic(cloud,OPENID,{text:names.slice(start,start+1800)});}
+
+      // Preserve complete legacy pending records before replacing the active kitchen.
+      for(const r of (oldKitchen&&oldKitchen.state&&oldKitchen.state.recipes)||[]){
+        if(!['pending','rejected'].includes(r.reviewStatus))continue;
+        const id='review_'+crypto.createHash('sha256').update(OPENID+'|legacy|'+r.id+'|'+require('./moderation').digest(r)).digest('hex');
+        const ref=db.collection('zdyp_kitchens').doc(id);let exists;
+        try{exists=(await ref.get()).data;}catch(e){if(!/not exist|not found|不存在/i.test(e.message||''))throw e;}
+        if(!exists)await ref.set({data:{recordType:'recipe_review',ownerHash:owner,sourceId:r.id,recipe:require('./moderation').snapshot(r),status:r.reviewStatus,contentHash:require('./moderation').digest(r),ruleVersion:2,reasons:['旧版隔离记录，重新保存时需完整检测'],createdAt:Date.now()}});
       }
+      const active=[];
+      for(let r of state.recipes){
+        const old=oldKitchen&&oldKitchen.state&&oldKitchen.state.recipes.find(x=>x.id===r.id);
+        const moderation=require('./moderation');
+        if(old&&moderation.digest(old)===moderation.digest(r)){if(!['pending','rejected'].includes(old.reviewStatus))active.push({...r,reviewStatus:old.reviewStatus,reviewId:old.reviewId});continue;}
+        const validated=require('./recipe-input').validate(r);r={...validated,mine:true,example:false,originAuthor:old&&old.originAuthor||null,adapted:!!(old&&old.originAuthor),author:old&&old.originAuthor?old.originAuthor.nickname:'我的家常',...(old&&old.sharedId?{sharedId:old.sharedId}:{})};
+        const result=await moderation.assess(cloud,db,OPENID,r,{authorizedFiles:await require('./review-files').authorized(db,OPENID,r)});
+        if(result.status==='approved')active.push(require('./recipe-classification').decorate({...r,reviewStatus:'approved',reviewId:result.id}));
+        else if(old&&!['pending','rejected'].includes(old.reviewStatus))active.push(old);
+      }
+      state.recipes=active;
       if (!Number.isInteger(event.revision) || event.revision < 0)
         throw Error("版本号不正确");
       return await db.runTransaction(async (transaction) => {
@@ -369,62 +404,27 @@ exports.main = async (event) => {
       }
       return { items, meatVisuals:(result.data.find(f=>f._id===meatVisualId) || {}).items,countUnits: config && config.rules, produceVisuals:(result.data.find(f=>f._id===visualId) || {}).items };
     }
-    if (event.action === "publicCovers") {
-      if (!Array.isArray(event.fileIds) || event.fileIds.length > 50)
-        throw Error("封面请求过多");
-      const ids = event.fileIds.filter(
-        (x) => typeof x === "string" && x.startsWith("cloud://"),
-      );
-      if (!ids.length) return { files: [] };
-      const approved = await db
-        .collection("zdyp_public_recipes")
-        .where(
-          db.command.and([
-            { status: db.command.in(["approved", "withdrawn"]) },
-            db.command.or([
-              { "recipe.coverFile": db.command.in(ids) },
-              { "recipe.stepImages.coverFile": db.command.in(ids) },
-              { "author.avatarFile": db.command.in(ids) },
-            ]),
-          ]),
-        )
-        .limit(50)
-        .get();
-      const accessible = [];
-      for (const publication of approved.data) {
-        if (publication.status === "approved") { accessible.push(publication); continue; }
-        if (publication.withdrawnFrom && publication.withdrawnFrom !== "approved") continue;
-        const collectionId = "collect_" + crypto.createHash("sha256")
-          .update(OPENID + "|" + publication._id).digest("hex");
-        if (await document(collectionId)) accessible.push(publication);
+    if(event.action==='authorizeExport'){
+      if(!Array.isArray(event.ids)||!event.ids.length||event.ids.length>5)throw Error('导出数量格式不正确');
+      const kitchen=await document(owner),recipes=[];
+      for(const id of [...new Set(event.ids)]){
+        let r=kitchen&&kitchen.state&&kitchen.state.recipes.find(x=>x.id===id);
+        if(!r)return {error:'部分食谱尚未同步，请同步后重试'};
+        r={...r,...require('./recipe-input').validate(r)};
+        const result=await require('./moderation').assess(cloud,db,OPENID,r,{authorizedFiles:await require('./review-files').authorized(db,OPENID,r)});
+        if(result.status!=='approved')return {error:'所选食谱尚未通过内容审核，暂不可导出',reviewStatus:result.status};
+        recipes.push({...r,reviewStatus:'approved',reviewId:result.id});
       }
-      const allowed = [
-        ...new Set(
-          accessible
-            .flatMap((x) => [
-              x.recipe.coverFile,
-              x.author && x.author.avatarFile,
-              ...(x.recipe.stepImages || []).map((i) => i.coverFile),
-            ])
-            .filter((id) => ids.includes(id)),
-        ),
-      ];
-      if (!allowed.length) return { files: [] };
-      const result = await cloud.getTempFileURL({
-        fileList: allowed.map((fileID) => ({ fileID, maxAge: 3600 })),
-      });
-      return {
-        files: result.fileList
-          .filter((f) => f.status === 0)
-          .map((f) => ({ fileID: f.fileID, tempFileURL: f.tempFileURL })),
-      };
+      return {recipes,securityPolicy:'strict-v1'};
     }
+    if(event.action==="publicCovers")return {error:"个人版不提供公开图片访问"};
+    if(event.action==="privateFiles")return await require('./private-files').resolve(cloud,db,OPENID,event.fileIds);
     return { error: "不支持的操作" };
   } catch (e) {
     console.error("kitchen", e);
     return {
       error:
-        e.message && /内容包含敏感词|内容安全检测|格式|数量|封面|容量|版本|存放|记录|食材|别名|分类|图标|热量|名称/.test(e.message)
+        e.message && /图片上传|图片不能超过|内容包含敏感词|内容安全检测|格式|数量|封面|容量|版本|存放|记录|食材|别名|分类|图标|热量|名称/.test(e.message)
           ? e.message
           : "云厨房连接失败，请检查环境、云函数和数据库配置。",
     };

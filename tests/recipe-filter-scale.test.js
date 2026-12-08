@@ -26,18 +26,8 @@ const cloud={init(){},getWXContext:()=>({OPENID:'viewer'}),database:()=>({collec
 const box={exports:{},Buffer,console,require:n=>n==='wx-server-sdk'?cloud:n.startsWith('./')?require(path.join(root,n)):require(n)};
 vm.runInNewContext(fs.readFileSync(root+'/index.js','utf8'),box);
 (async()=>{
-  let result=await box.exports.main({action:'list',filters:{taste:'hot'},thumbnails:true});
-  assert.equal(reads,1);assert.equal(result.recipes.length,1);assert.equal(result.recipes[0].title,'菜999');
-  assert.equal(result.recipes[0].steps,undefined);assert.equal(result.recipes[0].stepImages,undefined);
-  reads=0;
-  result=await box.exports.main({action:'list',filters:{stock:'ready'},inventory:[{name:'辣椒',quantity:100,unit:'g'}],thumbnails:true});
-  assert.equal(result.recipes.length,1);assert.equal(reads,11);assert.equal(result.nextOffset,1000);
-  reads=0;
-  result=await box.exports.main({action:'list',filters:{mainIngredient:'辣椒'},thumbnails:true});
-  assert.equal(result.recipes.length,1);assert.equal(result.recipes[0].title,'菜999');
-  assert.equal(reads,11);
-  result=await box.exports.main({action:'list',filters:{mainIngredient:'豆腐',stock:'ready'},inventory:[{name:'豆腐',quantity:200,unit:'g'}],thumbnails:true});
-  assert.equal(result.recipes.length,12);assert.equal(result.hasMore,true);
+  const result=await box.exports.main({action:'list',filters:{taste:'hot'},thumbnails:true});
+  assert(result.error.includes('个人版'));assert.equal(reads,0);
   const local={ingredients:[{name:'西红柿',role:'main',quantity:1,unit:'个'},{name:'蒜',role:'extra',quantity:1,unit:'g'},{name:'盐',role:'seasoning',quantity:1,unit:'g'}]};
   assert(filters.matches(local,[],{mainIngredient:'番茄'}));
   assert(!filters.matches(local,[],{mainIngredient:'蒜'}));
@@ -54,6 +44,6 @@ vm.runInNewContext(fs.readFileSync(root+'/index.js','utf8'),box);
   assert.equal(updated(rows[0].recipe).missing,1);
   const old={ingredients:[{name:'小米辣',role:'extra',quantity:1,unit:'g'}],steps:[]};
   assert.equal(index(old).taste,'hot');
-  console.log('✓ 1000 道食谱服务端筛选、末页命中、摘要响应、冰箱缓存失效及旧数据兼容通过');
+  console.log('✓ 个人版关闭公开查询，1000 道私人食谱筛选、冰箱缓存失效及旧数据兼容通过');
   console.log('本机 1000 道分类与库存计算耗时 '+elapsed.toFixed(1)+'ms（不含网络和真机渲染）');
 })().catch(e=>{console.error(e);process.exitCode=1});

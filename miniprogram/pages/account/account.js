@@ -1,7 +1,8 @@
 const auth = require("../../utils/auth"),
   store = require("../../utils/store"),
   ui = require("../../utils/ui");
-Page({
+const personalPage = require("../../utils/personal-page");
+Page(personalPage({
   data: {
     account: {},
     nickname: "",
@@ -15,7 +16,7 @@ Page({
     if (!auth.complete()) ui.requireProfile(this, () => this.refresh());
   },
   onShow() {
-    ui.selectTab(this, 4);
+    ui.selectTab(this, 3);
     if (!auth.complete() && this.selectComponent && this.selectComponent("#profileGate")) ui.requireProfile(this, () => this.refresh());
     if (this.unwatch) this.unwatch();
     this.refresh();
@@ -128,6 +129,7 @@ Page({
       this.setData({ saving: false });
     }
   },
+  drafts(){ui.go('drafts');},
   logout() {
     ui.confirm(
       "退出当前厨房",
@@ -140,4 +142,4 @@ Page({
       },
     );
   },
-});
+}));

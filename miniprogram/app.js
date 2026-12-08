@@ -2,6 +2,7 @@ const config = require("./config"),
   sync = require("./utils/sync");
 App({
   onLaunch() {
+    require("./utils/pdf-files").cleanup();
     require("./utils/auth").begin();
     if (!config.ready) {
       wx.showModal({ title: "环境配置未完成", content: config.setupMessage, showCancel: false });

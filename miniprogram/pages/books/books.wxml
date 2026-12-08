@@ -1,38 +1,13 @@
-<view class="page books-manager">
-  <view class="title">分享食谱本</view>
-  <view class="subtitle">选好家常，装订成一本分享给好友。</view>
-  <view class="panel section book-name-field"><text class="label">食谱本名称</text><input value="{{bookTitle}}" maxlength="30" bindinput="name" placeholder="例如：一周下饭菜（选填）" disabled="{{busy}}" placeholder-style="color:#9B8570" /></view>
-  <view class="panel section">
-    <view class="row between selection-header"><text class="section-title">选择食谱 · {{selectedCount}} / {{total}}</text><button class="link selection-toggle" bindtap="toggleAll" disabled="{{busy}}">{{selectedCount===total?'取消全选':'全选'}}</button></view>
-    <view wx:for="{{items}}" wx:key="id" class="selection-row" data-id="{{item.id}}" bindtap="toggle" aria-role="checkbox" aria-checked="{{item.selected}}">
-      <view class="check {{item.selected?'checked':''}}">{{item.selected?'✓':''}}</view><view><view>{{item.title}}</view><view class="small muted">{{item.source}}</view></view>
-    </view>
-    <view wx:if="{{!total}}" class="empty">先记下一道食谱，再把家常分享出去。</view>
-    <button wx:if="{{hasMore}}" class="link" bindtap="moreRecipes">显示更多食谱</button>
-    <button class="btn section" loading="{{busy}}" disabled="{{busy || !selectedCount}}" bindtap="create">{{busy?'正在整理食谱本':'生成食谱本'}}</button>
-    <view wx:if="{{progress}}" class="note section" aria-live="polite">{{progress}}</view>
-  </view>
-  <view wx:if="{{error}}" class="warning section">{{error}}</view>
-  <view class="section-title section">已生成的食谱本</view>
-  <view class="book-timeline">
-    <view wx:for="{{books}}" wx:key="id" class="timeline-item">
-      <view class="timeline-time"><text class="timeline-year">{{item.year}}</text><text class="timeline-date">{{item.date}}</text><text class="timeline-clock">{{item.time}}</text></view>
-      <view class="timeline-dot"/>
-      <view class="timeline-card">
-        <view class="timeline-heading"><text class="timeline-title">{{item.title}}</text><text class="timeline-status {{item.status==='ready'?'status-ready':''}}">{{item.statusText}}</text></view>
-        <view class="timeline-count">{{item.count}} 道食谱</view>
-        <view class="timeline-actions">
-          <button wx:if="{{item.status==='ready'}}" class="link" data-id="{{item.id}}" bindtap="open">翻开看看</button>
-          <button wx:if="{{item.status==='ready'}}" class="link" data-id="{{item.id}}" open-type="share" disabled="{{!item.shareImage}}">分享给好友 ↗</button>
-          <button wx:if="{{item.status==='ready' && !item.shareImage}}" class="link secondary-action" data-id="{{item.id}}" bindtap="retryCover">准备分享封面</button>
-          <button wx:if="{{item.status==='checking' || item.status==='pending'}}" class="link" data-id="{{item.id}}" bindtap="resume" disabled="{{busy}}">{{item.status==='pending'?'检查审核结果':'继续生成'}}</button>
-          <button wx:if="{{item.status!=='closed'}}" class="link secondary-action" data-id="{{item.id}}" bindtap="close" disabled="{{busy}}">关闭分享</button>
-          <button class="link secondary-action" data-id="{{item.id}}" bindtap="remove" disabled="{{busy}}">删除</button>
-        </view>
-      </view>
-    </view>
-  </view>
-  <button wx:if="{{moreBooks}}" class="link" bindtap="moreBooks">更多食谱本</button>
-</view>
-
-<canvas canvas-id="bookShareCanvas" class="book-share-canvas" style="position:fixed;left:-600px;top:0;width:500px;height:400px;pointer-events:none;"/>
+<view class="page">
+ <view class="heading">导出食谱本</view><view class="subtitle">把自己的家常，保存为一份 PDF。</view>
+ <view class="field panel"><text class="label">食谱本名称</text><input value="{{bookTitle}}" bindinput="name" maxlength="30" placeholder="例如：我的一周家常（选填）" disabled="{{busy}}"/></view>
+ <view wx:if="{{error}}" class="warning section">{{error}}</view>
+ <view class="panel section"><view class="row between"><view class="section-title">选择食谱 · {{selectedCount}} / {{total}}</view><button class="link" bindtap="toggleAll" disabled="{{busy}}">{{selectedCount===total?'取消全选':'全选'}}</button></view>
+  <view wx:for="{{items}}" wx:key="id" class="list-row row gap" data-id="{{item.id}}" bindtap="toggle"><text class="selection">{{item.selected?'☑':'□'}}</text><view><view>{{item.title}}</view><view class="small muted">{{item.source}}</view></view></view>
+  <button wx:if="{{hasMore}}" class="link" bindtap="moreRecipes">显示更多</button>
+  <button class="btn section" bindtap="generate" loading="{{busy}}" disabled="{{busy || !selectedCount}}">导出 PDF</button>
+  <view wx:if="{{progress}}" class="note section">{{progress}}</view><button wx:if="{{busy}}" class="link" bindtap="cancel">取消本次导出</button>
+ </view>
+ <view class="note section">请在 PDF 预览菜单中保存。返回后清理临时文件，不保留导出历史。</view>
+ <canvas type="2d" id="pdfCanvas" class="pdf-canvas"/>
+</view><profile-gate id="profileGate"/>

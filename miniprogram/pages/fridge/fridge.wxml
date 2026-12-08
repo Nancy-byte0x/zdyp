@@ -131,7 +131,7 @@
       </view>
     </scroll-view>
     <view class="fridge-form-actions">
-      <button class="btn" bindtap="save">放好了</button>
+      <button class="btn" bindtap="save" loading="{{saving}}" disabled="{{saving}}">放好了</button>
       <button wx:if="{{form.id}}" class="link danger" bindtap="remove">移出这批食材</button>
     </view>
   </view>

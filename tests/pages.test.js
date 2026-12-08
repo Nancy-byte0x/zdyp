@@ -1,6 +1,7 @@
 const assert = require("assert"),
   path = require("path");
 Object.assign(require("../miniprogram/config"), {cloudEnv:"fixture-dev-env",ready:true,provider:"wechat"});
+require('../miniprogram/utils/content-check').text=async()=>{};
 global.setInterval = () => 0;
 let storage = {
     "zhongdeng.kitchen.v2": require("../miniprogram/utils/seed").create(),
@@ -94,7 +95,7 @@ test("首页推荐按可制作排序，切换入口有效", async () => {
 test("冰箱添加校验、保存、搜索和删除", async () => {
   const fridge = page("fridge");
   fridge.add();
-  fridge.save();
+  await fridge.save();
   assert(lastToast.includes("数量"));
   fridge.setData({
     form: {
@@ -106,7 +107,7 @@ test("冰箱添加校验、保存、搜索和删除", async () => {
       zone: "chilled",
     },
   });
-  fridge.save();
+  await fridge.save();
   fridge.search(e({}, "南瓜"));
   assert.equal(fridge.data.items.length, 1);
   fridge.edit(e({ id: fridge.data.items[0].id }));
@@ -258,7 +259,7 @@ test("菜单选择、保存、合并采购和删除", async () => {
   menus.add();
   menus.toggle(e({ id: "r1" }));
   menus.toggle(e({ id: "r2" }));
-  menus.save();
+  await menus.save();
   assert.equal(menus.data.plans.length, 1);
   const id = menus.data.plans[0].id;
   menus.buy(e({ id }));
@@ -292,21 +293,11 @@ test("新食谱默认一份，调料只填名称即可保存且不影响热量",
   assert.equal(detail.data.seasoningNeeds[0].unit, "适量");
   assert(!detail.data.needs.some((i) => i.name === "盐"));
 });
-test("已发布原作编辑后更新同一发布记录，详情不重复提交", async () => {
-  const api=require("../miniprogram/utils/community"), previous=api.publish;
-  let calls=0;
-  try {
-    const original=store.recipe("r1");
-    store.saveRecipe({...original, sharedId:"publication-test",mine:true,example:false});
-    api.publish=async r=>{ calls++;assert.equal(r.id,"r1");assert.equal(r.sharedId,"publication-test");assert.equal(r.title,"同步新菜名");return {id:"publication-test",reviewStatus:"pending",pending:true}; };
-    const ed=page("editor",{id:"r1"});
-    ed.setData({title:"同步新菜名"});
-    await ed.save();
-    const saved=store.recipe("r1");
-    assert.equal(saved.title,"同步新菜名");assert.equal(saved.reviewStatus,"pending");
-    const detail=page("recipe",{id:"r1"});detail.publish();
-    assert.equal(calls,1);
-  } finally { api.publish=previous; }
+test("历史已发布原作编辑仅修改私人版本", async () => {
+ const api=require("../miniprogram/utils/community"), previous=api.publish;let calls=0;
+ try {store.saveRecipe({...store.recipe("r1"),sharedId:"old-publication",mine:true,example:false});api.publish=async()=>{calls++;throw Error("不应发布");};
+ const ed=page("editor",{id:"r1"});ed.setData({title:"私人新菜名"});await ed.save();assert.equal(store.recipe("r1").title,"私人新菜名");assert.equal(calls,0);assert.equal(page("recipe",{id:"r1"}).publish,undefined);
+ }finally{api.publish=previous;}
 });
 test("主料去重计数，适量辅料按库存采购，有量调料只作备忘", () => {
   const r={...store.recipe("r1"),id:"role-shopping-test",title:"测试炒菜",example:false,mine:true,servings:1,ingredients:[
@@ -323,6 +314,25 @@ test("主料去重计数，适量辅料按库存采购，有量调料只作备�
   assert(shopping.data.seasoningReminder.includes("测试调料"));
   const d=require("../miniprogram/utils/domain");
   assert(d.shoppingNeeds([{recipe:r,servings:2}],[{name:"测试辅料",quantity:2,unit:"g"}]).needs.find(i=>i.name==="测试辅料").enough);
+});
+test("图片自动检测通过后正常保存，超时留在编辑页且不制造人工审核跳转", async () => {
+ const api=require('../miniprogram/utils/community'),helper=require('../miniprogram/utils/recipe-review');
+ const oldCheck=api.checkRecipe,oldWait=helper.waitForResult;
+ helper.waitForResult=(r,opts)=>oldWait(r,{...opts,pause:async()=>{},attempts:1});
+ try{
+  let count=0;api.checkRecipe=async()=>++count===1?{status:'pending',automaticPending:true,id:'auto'}:{status:'approved',id:'auto'};
+  const ed=page('editor',{id:'r1'});ed.setData({title:'自动图片检测通过'});lastRoute='';await ed.save();
+  assert.equal(store.recipe('r1').title,'自动图片检测通过');assert(lastRoute.startsWith('/pages/recipe/'));assert.equal(ed.data.checkingImages,false);
+  api.checkRecipe=async()=>({status:'pending',automaticPending:true,id:'still-processing'});
+  const waiting=page('editor',{id:'r1'});waiting.setData({title:'尚未完成检测'});lastRoute='';await waiting.save();
+  assert.equal(lastRoute,'');assert.equal(store.recipe('r1').title,'自动图片检测通过');assert.equal(waiting.data.saving,false);assert.equal(waiting.data.title,'尚未完成检测');assert(lastToast.includes('图片仍在检测中'));
+ }finally{api.checkRecipe=oldCheck;helper.waitForResult=oldWait;}
+});
+test("封面上传失败完整提示具体原因并保留本机照片", async () => {
+ const media=require('../miniprogram/utils/media'),oldUpload=media.upload,oldModal=wx.showModal;let modal;
+ media.upload=async()=>{throw Object.assign(Error('图片内容安全检测未通过，请更换图片'),{business:true});};wx.showModal=o=>{modal=o;};
+ try{const ed=page('editor',{id:'r1'});ed.setData({coverFile:'',coverLocal:'wxfile://saved-cover.jpg'});lastRoute='';await ed.save();assert.equal(modal.title,'封面上传未完成');assert(modal.content.includes('图片内容安全检测未通过'));assert(modal.content.includes('照片已保留'));assert.equal(ed.data.coverLocal,'wxfile://saved-cover.jpg');assert.equal(ed.data.saving,false);assert.equal(lastRoute,'');}
+ finally{media.upload=oldUpload;wx.showModal=oldModal;}
 });
 (async () => {
   for (const [title, fn] of pendingTests) await runTest(title, fn);

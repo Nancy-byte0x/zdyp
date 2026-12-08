@@ -43,7 +43,7 @@ const ui={toast(){},selectTab(){},watch(){},unwatch(){}};
 global.wx.showModal=options=>{modal=options;modalCount++;};
 vm.runInNewContext(fs.readFileSync(require.resolve("../miniprogram/pages/menus/menus"),"utf8"),{
   Page:options=>pageOptions=options,
-  require:name=>name.endsWith("/menus")?require("../miniprogram/utils/menus"):name.endsWith("/store")?store:name.endsWith("/domain")?require("../miniprogram/utils/domain"):name.endsWith("/auth")?{complete:()=>true}:ui,
+  require:name=>name.endsWith("/personal-page")?require("../miniprogram/utils/personal-page"):name.endsWith("/menus")?require("../miniprogram/utils/menus"):name.endsWith("/store")?store:name.endsWith("/domain")?require("../miniprogram/utils/domain"):name.endsWith("/auth")?{complete:()=>true}:ui,
   wx:global.wx
 });
 saved=initial();

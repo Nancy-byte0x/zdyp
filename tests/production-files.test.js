@@ -18,14 +18,19 @@ console.log('✓ 上传目录所有权、跨账号/应用/环境文件拒绝');
 (async()=>{
   const vm=require('vm'),fs=require('fs'),crypto=require('crypto');
   const uploads=[];
-  const cloud={init(){},database:()=>({}),getWXContext:()=>({OPENID:'test-user'}),
+  const cloud={init(){},database:()=>({collection:()=>({doc:()=>({set:async()=>{}})})}),getWXContext:()=>({OPENID:'test-user'}),
     uploadFile:async options=>{uploads.push(options);return {fileID:'verified'}}};
-  const box={exports:{},Buffer,console,require:id=>id==='wx-server-sdk'?cloud:id==='crypto'?crypto:{}};
+  const box={exports:{},Buffer,console,require:id=>id==='wx-server-sdk'?cloud:id==='crypto'?crypto:id==='./moderation'?{inspectUpload:async()=> 'approved'}:id==='./media-review'?{queue:async()=> 'approved'}:{}};
   vm.runInNewContext(fs.readFileSync(require.resolve('../cloudfunctions/kitchen/index'),'utf8'),box);
   const send=n=>{const bytes=Buffer.alloc(n);bytes.write('89504e470d0a1a0a',0,'hex');return box.exports.main({action:'uploadPhoto',data:bytes.toString('base64')});};
   assert.equal((await send(512000)).fileID,'verified');
   assert((await send(512001)).error);
   assert((await box.exports.main({action:'uploadPhoto',data:Buffer.from('not an image').toString('base64')})).error);
-  assert.equal(uploads.length,1);
-  console.log('✓ 图片500KiB边界、实际字节和非图片拦截');
+  for(const [hex,ext] of [['ffd8ffe0','jpg'],['524946460000000057454250','webp']]){
+    const result=await box.exports.main({action:'uploadPhoto',data:Buffer.from(hex,'hex').toString('base64')});assert.equal(result.fileID,'verified');assert(uploads.at(-1).cloudPath.endsWith('.'+ext));
+  }
+  for(const type of ['GIF89a','<svg></svg>','....ftypheic','%PDF-1.7'])assert((await box.exports.main({action:'uploadPhoto',data:Buffer.from(type).toString('base64')})).error,type);
+  assert.equal(uploads.length,3);
+  assert.throws(()=>uploadPath('covers/'+ownerOf(a)+'/sealed-'+('a'.repeat(64))+'-123.jpg',a));
+  console.log('✓ JPEG/PNG/WEBP文件头、500KiB边界、GIF/HEIC/SVG/PDF拒绝、禁止客户端写密封路径');
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -7,15 +7,16 @@
 - 冰箱分冷藏、冷冻管理，支持语音批量录入、存放日期提醒及单位归一。
 - 记录私人食谱，区分主料、辅料和调料；封面可先使用默认插画，步骤可配图。
 - 按食材用量和做法自动估算热量，常见计数单位使用参考重量；无需手填热量或可食重量。
-- 首页按主料缺少种类推荐最多六道菜；食谱、广场支持搜索与组合筛选。
+- 首页按主料缺少种类推荐最多六道菜；私人食谱支持搜索与组合筛选。
 - 菜单支持逐道人份和整餐采购、库存扣减；缺料可完成，只扣现有用量。
-- 广场支持发布、评论、收藏和来源保留；收藏改编内容不能再次发布。
-- 分享固定版本的只读食谱本，支持关闭分享和删除快照。
+- 历史收藏、改编食谱保留为私人副本及原作者署名。
+- 一次性导出 PDF 食谱本，含封面、菜品目录、图文步骤和自动分页；默认全选可改选，返回预览后清理临时文件，不保留导出历史。
+- `person` 分支定位为私人厨房工具，不提供广场、评论、在线食谱或在线食谱本分享；首页仅分享固定应用入口。
 - 管理员可在「我的」维护食材及审核内容，接口同时验证管理员权限。
 
 ## 界面预览
 
-以下截图来自独立离线示例项目，使用当前原生页面与演示数据，不包含真实用户内容。更多操作流程见 [功能说明](docs/FEATURES.md)。
+以下截图来自个人版独立离线示例项目，使用演示数据，不包含真实用户内容。更多操作流程见 [功能说明](docs/FEATURES.md)。
 
 <table>
   <tr><th>今天</th><th>冰箱</th><th>我的食谱</th><th>记录食谱</th></tr>
@@ -38,7 +39,7 @@ cp config.example.json config.local.json
 npm run setup
 ```
 
-`npm run setup` 生成本地项目和运行配置，不覆盖已有文件。修改 `config.local.json` 后执行 `npm run config:refresh`，再重新编译。生成的真实配置不进入 Git。
+`npm run setup` 生成本地项目和运行配置，不覆盖已有文件。修改 `config.local.json` 后执行 `npm run config:refresh`，再重新编译。小程序端会生成 `miniprogram/settings.local.js`，以微信支持的 JS 模块方式加载；服务端仍使用 JSON 配置。生成的真实配置不进入 Git。
 
 在开发者工具中导入项目根目录。不要使用原作者的环境或管理员身份；公开模板默认未配置，不能直接调用云服务。
 
@@ -51,6 +52,10 @@ npm run setup
 | 无法确定版本 | 阻止调用 | 不回退测试环境 |
 
 可以按配置选择 `wechat`（原生微信云开发）或 `cloudbase`（独立 CloudBase 接入）。当前正式适配层的函数、集合和存储前缀固定为 `zdyp_` / `zdyp/`，不要只改客户端前缀来复用其他应用身份。
+
+个人主体调整和提审检查见 [个人版说明](docs/PERSON_REVIEW.md)。PDF 为本机画布分页生成，中文和图片随页保存；当前属于图像型 PDF，不支持文字搜索。
+
+审核规则、配置与模拟/真实测试边界见 [内容安全说明](docs/CONTENT_SAFETY.md)。新增审核服务需后端与回调一同配置，新前端不能配合旧审核后端保存或导出。
 
 ## 后端部署
 
@@ -81,7 +86,7 @@ python3 scripts/build-preview.py
 ```text
 miniprogram/                  原生页面、组件、客户端业务与随包兜底数据
 cloudfunctions/kitchen/       私有同步、食材与管理员食材管理
-cloudfunctions/community/     广场、审核、评论、分享食谱本
+cloudfunctions/community/     内容审核；历史公开接口在个人版拒绝访问
 cloudfunctions/maintenance/   集合迁移工具，非日常部署入口
 deployment/production/runtime/  独立 CloudBase 适配层源码
 deployment/production/functions/ 正式产物；业务文件通过构建生成

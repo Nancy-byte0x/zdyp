@@ -44,7 +44,7 @@ vm.runInNewContext(
   ),
   {
     Page: (p) => (editor = p),
-    require: (p) =>
+    require: (p) => p.endsWith("/personal-page") ? require("../miniprogram/utils/personal-page") :
       p.endsWith("/media") ? { src: () => "/assets/rice.png" } : p.endsWith("/steps")
         ? stepModule
         : p.endsWith("/domain")
@@ -81,41 +81,5 @@ ctx.removeStep({ currentTarget: { dataset: { key: rows[1].key } } });
 assert.equal(ctx.data.stepRows.length, 1);
 assert.equal(ctx.data.activeStep, ctx.data.stepRows[0].key);
 console.log("✓ 缩略图预览保持原图，删除最后一步保留可编辑空步骤");
-let plaza;
-vm.runInNewContext(
-  fs.readFileSync(require.resolve("../miniprogram/pages/plaza/plaza"), "utf8"),
-  {
-    Page: (p) => (plaza = p),
-    require: (p) =>
-      p.endsWith("/store")
-        ? { read: () => ({ recipes: [], inventory: [] }), isCollected: () => false }
-        : p.endsWith("/recipe-search")
-          ? require("../miniprogram/utils/recipe-search")
-          : p.endsWith("/recipe-filters")
-          ? require("../miniprogram/utils/recipe-filters")
-          : p.endsWith("/media")
-          ? { view: (r) => r }
-          : {},
-    wx: {},
-  },
-);
-const page = {
-  ...plaza,
-  data: { ...plaza.data, query: "小陶", selectedFilters: {taste:"hot"} },
-  all: [
-    { id: "1", title: "蒸蛋", author: "小陶", ingredients:[{name:"辣椒",quantity:1,unit:"g"}], tags: ["快手菜"] },
-    { id: "2", title: "炖汤", author: "小陶", tags: ["汤羹"] },
-    { id: "3", title: "煎蛋", author: "小乙", ingredients:[{name:"辣椒",quantity:1,unit:"g"}], tags: ["快手菜"] },
-  ],
-  setData(u) {
-    Object.assign(this.data, u);
-  },
-};
-page.limit=12;
-page.indexRows();
-page.renderRows();
-assert.deepEqual(
-  page.data.items.map((r) => r.id),
-  ["1"],
-);
-console.log("✓ 广场昵称与系统辣味组合筛选准确");
+assert(!require('../miniprogram/app.json').pages.includes('pages/plaza/plaza'));
+console.log('✓ 个人版不注册广场页面');

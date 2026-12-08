@@ -27,7 +27,7 @@ def references():
             rows=cli('db','nosql','execute','--command',json.dumps(packet))['results'][0]
             if not isinstance(rows,list): raise ValueError('invalid database page')
             if not rows: break
-            visit(rows)
+            visit([r for r in rows if r.get("recordType") not in ("review_photo","photo_copy","media_review")])
             nxt=rows[-1]['_id']
             if not isinstance(nxt,str) or (last and nxt<=last): raise ValueError('invalid cursor')
             last=nxt

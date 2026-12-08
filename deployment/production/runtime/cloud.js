@@ -29,10 +29,11 @@ async function signedURLs(options) {
 module.exports = {
   init() {}, DYNAMIC_CURRENT_ENV: ENV,
   database: () => database(app.database()),
-  getWXContext: () => ({OPENID: context.getStore()}),
+  getWXContext: () => ({OPENID: context.getStore(),ENV}),
   getTempFileURL: signedURLs,
   uploadFile: async ({cloudPath,fileContent}) => safe(await app.uploadFile({cloudPath:"zdyp/"+cloudPath,fileContent})),
   downloadFile: async options => safe(await app.downloadFile(options)),
+  deleteFile: async options => safe(await app.deleteFile(options)),
   async invoke(handler, event, kind) {
     if(!ENV || !APPID)return {error:"服务端环境未配置"};
     const user = app.auth().getUserInfo();
@@ -46,17 +47,19 @@ module.exports = {
       if(kind === 'kitchen' && event.action === 'fileURLs') {
         const files=event.fileList;
         if(!Array.isArray(files)||files.length>50||files.some(f=>typeof f!=='string'))return {error:'图片请求不正确'};
-        const own=files.filter(f=>ownFile(f,user.customUserId));
-        const other=files.filter(f=>!ownFile(f,user.customUserId));
-        const urls=own.length?(await signedURLs({fileList:own})).fileList:[];
-        const publicResult=other.length?await handler({action:'publicCovers',fileIds:other}):{files:[]};
-        for(const f of publicResult.files||[])urls.push({...f,status:0});
-        return {fileList:urls};
+        const result=await handler({action:'privateFiles',fileIds:event.fileList});
+        return {fileList:(result.files||[]).map(f=>({...f,status:0}))};
       }
       return handler(event);
     });
   },
   openapi: {security: {
+    async mediaCheckAsync(payload){
+      const result=safe(await app.database().collection('zdyp_identities').doc(context.getStore()).get());
+      const record=Array.isArray(result.data)?result.data[0]:result.data;
+      if(!record||record.appId!==APPID)throw Error('WECHAT_IDENTITY_NOT_FOUND');
+      return wechat('media_check_async',{...payload,openid:record.openid});
+    },
     async msgSecCheck(payload) {
       const result = safe(await app.database().collection('zdyp_identities').doc(context.getStore()).get());
       const record = Array.isArray(result.data) ? result.data[0] : result.data;

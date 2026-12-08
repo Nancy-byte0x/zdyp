@@ -13,11 +13,29 @@ module.exports = {
     if (!["covers","avatars"].includes(folder)) throw Error("未知图片目录");
     const api = client();
     const call = async data => {
-      const response = await api.callFunction({name:"kitchen",data});
+      let response;
+      try {response=await api.callFunction({name:"kitchen",data});}
+      catch(error){if(error&&typeof error==='object')error.uploadStage='cloud';throw error;}
       if (!response.result || response.result.error)
         throw Object.assign(Error(response.result && response.result.error || "上传接口没有返回结果"), {business:true});
       return response.result;
     };
+    if(config.provider==='wechat'){
+      const fs=wx.getFileSystemManager();
+      const size=await new Promise((resolve,reject)=>fs.getFileInfo({filePath,success:r=>resolve(r.size),fail:error=>{if(error&&typeof error==='object')error.uploadStage='read';reject(error);}}));
+      if(size>500*1024)throw Object.assign(Error('图片不能超过500KiB'),{business:true});
+      const grant=await call({action:'uploadMetadata',folder}),metadata=grant.data;
+      if(!metadata||!metadata.url||!metadata.fileId)throw Object.assign(Error('图片上传授权失败'),{business:true});
+      const buffer=await new Promise((resolve,reject)=>fs.readFile({filePath,success:r=>resolve(r.data),fail:error=>{if(error&&typeof error==='object')error.uploadStage='read';reject(error);}}));
+      if(!buffer||buffer.byteLength>500*1024)throw Object.assign(Error('图片不能超过500KiB'),{business:true});
+      let uploaded;
+      try{uploaded=await new Promise((resolve,reject)=>wx.request({url:metadata.url,method:'PUT',data:buffer,header:{Signature:metadata.authorization,key:encodeURIComponent(metadata.cloudPath||''),authorization:metadata.authorization,'x-cos-security-token':metadata.token,'x-cos-meta-fileid':metadata.cosFileId,'Content-Type':'application/octet-stream'},success:resolve,fail:reject}));}
+      catch(error){if(error&&typeof error==='object')error.uploadStage='upload';throw error;}
+      if(uploaded.statusCode<200||uploaded.statusCode>=300)throw Object.assign(Error('图片上传未完成（HTTP '+uploaded.statusCode+'）'),{business:true});
+      const result=await call({action:'verifyPhoto',folder,fileID:metadata.fileId});
+      if(!result.fileID)throw Error('图片校验没有返回文件编号');
+      return {fileID:result.fileID};
+    }
     // Upload binary directly; the cloud function verifies the stored bytes.
     const account = require("./auth").info();
     const {owner} = account.loggedIn && /^[a-f0-9]{64}$/.test(account.owner || "")

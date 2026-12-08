@@ -2,7 +2,8 @@ const s = require("../../utils/store"),
   d = require("../../utils/domain"),
   ui = require("../../utils/ui"),
   nutrition = require("../../utils/nutrition");
-Page({
+const personalPage = require("../../utils/personal-page");
+Page(personalPage({
   data: {
     shoppingCount: 0,
     categories: ["全部", "蔬果", "肉鲜", "蛋奶", "其他"],
@@ -29,7 +30,7 @@ Page({
     zones: ["冷藏", "冷冻"],
   },
   onShow() {
-    ui.selectTab(this, 0);
+    ui.selectTab(this, 1);
     this.hideTab(!!this.data.showForm);
     this.refresh();
     ui.watch(this);
@@ -164,7 +165,8 @@ Page({
       foodInfo: food,
     });
   },
-  save() {
+  async save() {
+    if(this.data.saving)return;
     const f = {...this.data.form,category:nutrition.category(this.data.form.name,this.data.form.category)};
     const unitWarning = nutrition.unitHint(f);
     if (unitWarning) return ui.toast(unitWarning);
@@ -180,7 +182,9 @@ Page({
       f.storedOn > d.today()
     )
       return ui.toast("请选择今天或之前的存放日期");
+    this.setData({saving:true});
     try {
+      if(require('../../config').cloudEnv)await require('../../utils/content-check').text(f.name+' '+f.unit+' '+f.category);
       if (f.id)
         s.write((state) => {
           const index = state.inventory.findIndex((i) => i.id === f.id);
@@ -197,7 +201,7 @@ Page({
       ui.toast("食材已放好");
     } catch (e) {
       ui.toast(e.message);
-    }
+    }finally{this.setData({saving:false});}
   },
   remove() {
     ui.confirm(
@@ -222,4 +226,4 @@ Page({
     ui.go("shopping");
   },
   stop() {},
-});
+}));

@@ -1,84 +1,15 @@
-const config = require("../config"),
-  store = require("./store");
-async function list(options = {}) {
-  if (!config.cloudEnv)
-    return {
-      local: true,
-      recipes: store.read().recipes.filter((r) => r.author !== "我的家常"),
-    };
-  const res = await require("./cloud").callFunction({
-    name: "community",
-    data: { action: "list", limit: 12, thumbnails: true, ...options },
-  });
-  if (res.result.error) throw Error(res.result.error);
-  return {
-    local: false,
-    recipes: res.result.recipes,
-    hasMore: res.result.hasMore,
-    nextOffset:res.result.nextOffset,
-  };
+async function call(action,data={}) {
+ const response=await require('./cloud').callFunction({name:'community',data:{action,...data}});
+ if(!response.result||response.result.error)throw Error(response.result&&response.result.error||'内容校验暂时失败');
+ if(action==='checkRecipe'&&response.result.securityPolicy!=='strict-v1')throw Error('内容审核服务尚未更新，请联系管理员后重试');
+ return response.result;
 }
-async function get(id) {
-  const res = await require("./cloud").callFunction({
-    name: "community",
-    data: { action: "get", id },
-  });
-  if (!res.result || res.result.error)
-    throw Error((res.result && res.result.error) || "食谱暂不可用");
-  return res.result.recipe;
-}
-async function publish(recipe) {
-  if (recipe.originAuthor || recipe.publicId || recipe.adapted)
-    throw Error("收藏及改编食谱仅供私人使用，不能发布到广场");
-  const account = require("./auth").info();
-  if (!account.loggedIn || !account.profile || !account.profile.nickname) {
-    wx.switchTab({ url: "/pages/account/account" });
-    throw Error("请先登录并填写厨房昵称");
-  }
-  if (!config.cloudEnv) throw Error("请先配置云环境，才能发布到线上广场。");
-  const res = await require("./cloud").callFunction({
-    name: "community",
-    data: { action: "publish", recipe },
-  });
-  if (res.result.error) throw Error(res.result.error);
-  return res.result;
-}
-async function commentCall(action, data) {
-  const res = await require("./cloud").callFunction({
-    name: "community",
-    data: { action, ...data },
-  });
-  if (!res.result || res.result.error)
-    throw Error((res.result && res.result.error) || "评论暂时不可用");
-  return res.result;
-}
-const comments = (recipeId) => commentCall("comments", { recipeId });
-const comment = (recipeId, text, requestId) =>
-  commentCall("comment", { recipeId, text, requestId });
-async function collect(recipe) {
-  if (recipe.isOwner) throw Error("这是你发布的食谱");
-  const full = await get(recipe.publicId || recipe.id);
-  const result = await commentCall("collect", {
-    recipeId: recipe.publicId || recipe.id,
-  });
-  store.collect({ ...full, collectionCount: result.collectionCount });
-  return result;
-}
-const checkRecipe = (recipe) => commentCall("checkRecipe", { recipe });
-const adminStatus = () => commentCall("adminStatus", {});
-const reviewList = () => commentCall("reviewList", {});
-const reviewDecision = (id, contentHash, status) =>
-  commentCall("reviewDecision", { id, contentHash, status });
-module.exports = {
-  sourceStatus: (id) => commentCall("sourceStatus", { id }),
-  list,
-  get,
-  publish,
-  comments,
-  comment,
-  collect,
-  checkRecipe,
-  adminStatus,
-  reviewList,
-  reviewDecision,
+module.exports={
+ myReviews:(offset=0)=>call('myReviews',{offset}),
+ myReview:id=>call('myReview',{id}),
+ withdrawReview:id=>call('withdrawReview',{id}),
+ checkRecipe:recipe=>call('checkRecipe',{recipe}),
+ adminStatus:()=>call('adminStatus'),
+ reviewList:()=>call('reviewList'),
+ reviewDecision:(id,contentHash,status)=>call('reviewDecision',{id,contentHash,status}),
 };

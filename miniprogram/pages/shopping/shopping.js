@@ -1,6 +1,7 @@
 const s = require("../../utils/store"),
   ui = require("../../utils/ui");
-Page({
+const personalPage = require("../../utils/personal-page");
+Page(personalPage({
   data: { items: [], name: "", quantity: "", unit: "g" },
   onShow() {
     this.refresh();
@@ -48,7 +49,8 @@ Page({
   field(e) {
     this.setData({ [e.currentTarget.dataset.field]: e.detail.value });
   },
-  add() {
+  async add() {
+    if(this.data.adding)return;
     const i = {
       name: this.data.name.trim(),
       quantity: Number(this.data.quantity),
@@ -56,9 +58,8 @@ Page({
     };
     if (!i.name || !Number.isFinite(i.quantity) || i.quantity <= 0 || !i.unit)
       return ui.toast("填好食材、数量和单位再添加");
-    s.addShopping([i]);
-    this.setData({ name: "", quantity: "" });
-    this.refresh();
+    this.setData({adding:true});
+    try{if(require('../../config').cloudEnv)await require('../../utils/content-check').text(i.name+' '+i.unit);s.addShopping([i]);this.setData({name:'',quantity:''});this.refresh();}catch(e){ui.toast(e.message);}finally{this.setData({adding:false});}
   },
   fridge() {
     ui.tab("fridge");
@@ -73,4 +74,4 @@ Page({
           .join("\n"),
     });
   },
-});
+}));

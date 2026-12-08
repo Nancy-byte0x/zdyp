@@ -237,10 +237,10 @@
         <button onclick="navigate('home')">今天</button
         ><button onclick="navigate('fridge')">冰箱</button
         ><button onclick="navigate('recipes')">食谱</button
-        ><button onclick="navigate('plaza')">广场</button>
+        ><button onclick="navigate('account')">我的</button>
       </nav>
       <p style="margin-top: 38px">
-        米白留白 · 草木绿 · 线条插画<br />少一点纠结，多一点家常。
+        暖奶油 · 陶土橘 · 线条插画<br />少一点纠结，多一点家常。
       </p>
       <div class="preview-note">
         交互预览 · 与原生小程序共用页面代码<br />浏览器使用独立演示数据；语音需真机配置
@@ -554,8 +554,8 @@
           current.data,
           main,
         );
-        if (["home", "fridge", "recipes", "plaza", "account"].includes(currentName)) {
-          const selected = ["home", "fridge", "recipes", "plaza", "account"].indexOf(
+        if (["home", "fridge", "recipes", "account"].includes(currentName)) {
+          const selected = ["home", "fridge", "recipes", "account"].indexOf(
             currentName,
           );
           const bar = document.createElement("div");
@@ -564,7 +564,6 @@
             ["home", "今天", "home"],
             ["fridge", "冰箱", "fridge"],
             ["recipes", "食谱", "book"],
-            ["plaza", "广场", "sun"],
             ["account", "我的", "person"],
           ].forEach(([name, label, icon], i) => {
             const tab = document.createElement("div");
@@ -628,7 +627,6 @@
           home: "总算有谱",
           fridge: "我的小冰箱",
           recipes: "我的食谱",
-          plaza: "食谱广场",
           account: "个人中心",
           recipe: "今天吃这一道",
           editor: "记下一道好菜",

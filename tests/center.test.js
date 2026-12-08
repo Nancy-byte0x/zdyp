@@ -1,9 +1,10 @@
+global.wx={};
 const assert = require("assert"),
   fs = require("fs"),
   vm = require("vm");
 const app = require("../miniprogram/app.json");
-assert.equal(app.tabBar.list.length, 5);
-assert.equal(app.tabBar.list[4].pagePath, "pages/account/account");
+assert.equal(app.tabBar.list.length, 4);
+assert.equal(app.tabBar.list[3].pagePath, "pages/account/account");
 let component,
   ready = true,
   route = "";
@@ -20,15 +21,15 @@ vm.runInNewContext(
 );
 const tab = { ...component, data: component.data };
 component.methods.switch.call(tab, {
-  currentTarget: { dataset: { index: 4 } },
+  currentTarget: { dataset: { index: 3 } },
 });
 assert.equal(route, "/pages/account/account");
 ready = false;
 component.methods.switch.call(tab, {
-  currentTarget: { dataset: { index: 4 } },
+  currentTarget: { dataset: { index: 3 } },
 });
 assert.equal(route, "/pages/account/account");
-console.log("✓ 第五个标签进入个人中心，未完成资料也可进入个人中心按需填写");
+console.log("✓ 第四个标签进入个人中心，未完成资料也可进入个人中心按需填写");
 let legacyNavigate = false;
 const context = {
   module: { exports: {} },
@@ -65,7 +66,7 @@ vm.runInNewContext(
   ),
   {
     Page: (p) => (page = p),
-    require: (p) =>
+    require: (p) => p.endsWith("/personal-page") ? require("../miniprogram/utils/personal-page") :
       p.endsWith("/community")
         ? { adminStatus: async () => ({ isAdmin: false }) }
         : p.endsWith("/auth")
@@ -90,7 +91,7 @@ const ctx = {
   },
 };
 ctx.onShow();
-assert.equal(selected, 4);
+assert.equal(selected, 3);
 assert.equal(ctx.data.counts.recipes, 1);
 assert.equal(ctx.data.counts.inventory, 2);
 assert.equal(ctx.data.counts.cooked, 1);

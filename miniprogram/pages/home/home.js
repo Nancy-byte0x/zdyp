@@ -11,8 +11,11 @@ Page({
     entrySaving: false,
     entryError: "",
   },
+  onShareAppMessage() { return {title:"总算有谱 · 私人食谱与冰箱管理",path:"/pages/home/home",imageUrl:"/assets/kitchen.png"}; },
   onShow() {
-    ui.selectTab(this, 2);
+    if(wx.showShareMenu)wx.showShareMenu({menus:["shareAppMessage"]});
+    if(wx.hideShareMenu)wx.hideShareMenu({menus:["shareTimeline"]});
+    ui.selectTab(this, 0);
     this.refresh();
     ui.watch(this);
     this.clock = setInterval(() => this.refresh(), 60000);
@@ -142,7 +145,7 @@ Page({
   clearDemo() {
     ui.confirm(
       "开始记录自己的厨房",
-      "将清空本机食材、个人食谱、菜单和制作记录。示例广场仍保留。",
+      "将清空你的食材、私人食谱、菜单和制作记录，并同步到当前账号。此操作不可撤销。",
       () => {
         s.clear();
         this.refresh();

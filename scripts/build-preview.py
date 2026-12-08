@@ -32,7 +32,7 @@ for path in MINIPROGRAM.rglob("*.wxml"):
 
 modules = {
     str(path.relative_to(MINIPROGRAM)): path.read_text()
-    for path in MINIPROGRAM.rglob("*.js")
+    for path in MINIPROGRAM.rglob("*.js") if not path.name.endswith(".local.js")
 }
 # Browser preview is intentionally offline and never writes to the real cloud.
 modules["config.js"] = 'module.exports={cloudEnv:"",voiceEnabled:false,ready:false,environment:"development",version:"develop",storageKey:key=>key};'

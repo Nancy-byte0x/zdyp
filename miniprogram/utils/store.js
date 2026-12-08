@@ -80,6 +80,7 @@ function addInventory(items) {
   });
 }
 function saveRecipe(r) {
+  if(r.reviewStatus&&r.reviewStatus!=='approved')throw Error('该版本尚未通过内容审核，请在我的审核记录中处理');
   r = require("./recipe-classification").decorate(r);
   if (!r.originAuthor && r.publicId && !r.isOwner && r.author !== "我的家常")
     r = {
