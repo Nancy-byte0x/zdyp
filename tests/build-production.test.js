@@ -10,7 +10,7 @@ try{
   fs.writeFileSync(path.join(out,'admins.local.json'),'["production-only-admin"]');
  }
  const callback=path.join(tmp,'cloudfunctions/security_callback');fs.mkdirSync(callback,{recursive:true});
- for(const name of ['index.js','verify.js','handler.js','settings.js','forward.js','native.js'])fs.copyFileSync(path.join(root,'cloudfunctions/security_callback',name),path.join(callback,name));
+ for(const name of ['index.js','verify.js','handler.js','settings.js','forward.js','native.js','bridge.js'])fs.copyFileSync(path.join(root,'cloudfunctions/security_callback',name),path.join(callback,name));
  cp.execFileSync(process.execPath,[path.join(target,'build.js')]);
  assert(fs.existsSync(path.join(target,'functions/zdyp_security_callback/index.js')));assert(!fs.readFileSync(path.join(target,'functions/zdyp_security_callback/index.js'),'utf8').includes('wx-server-sdk'));
  for(const name of ['kitchen','community']){const out=path.join(target,'functions','zdyp_'+name);assert.equal(fs.readFileSync(path.join(out,'admins.local.json'),'utf8'),'["production-only-admin"]');assert(!fs.existsSync(path.join(out,'tcb_custom_login.json')));assert(fs.readFileSync(path.join(out,'index.js'),'utf8').includes('cloud.invoke'));}

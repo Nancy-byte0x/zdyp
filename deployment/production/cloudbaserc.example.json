@@ -25,6 +25,14 @@
       "timeout": 60,
       "memorySize": 256,
       "installDependency": true
+    },
+    {
+      "name": "zdyp_security_callback",
+      "runtime": "Nodejs20.19",
+      "handler": "index.main",
+      "timeout": 60,
+      "memorySize": 128,
+      "installDependency": true
     }
   ]
 }

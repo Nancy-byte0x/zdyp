@@ -4,9 +4,14 @@ exports.main=async event=>{
  const context=cloud.getWXContext?cloud.getWXContext():{};
  if(context.SOURCE==='wx_callback'){
   const message=require('./native').verify(event,context,require('./settings'));
-  await require('./handler').handle(db,message,cloud);
+  try{await require('./handler').handle(db,message,cloud);}
+  catch(error){if(error.message!=='UNKNOWN_TRACE'||!process.env.WX_SECURITY_BRIDGE_URL||!await require('./bridge').forward(process.env.WX_SECURITY_BRIDGE_URL,process.env.WX_SECURITY_BRIDGE_KEY,require('./settings').appId,message))throw error;}
   console.info('ZDYP_NATIVE_REVIEW',JSON.stringify({status:message.status,source:'wx_callback'}));
   return {};
+ }
+ if(Object.keys(event.headers||{}).some(k=>k.toLowerCase()==='x-zdyp-review-signature')){
+  let message;try{message=require('./bridge').verify(event,process.env.WX_SECURITY_BRIDGE_KEY,require('./settings').appId);}catch(_){return {statusCode:403,body:'forbidden'};}
+  try{await require('./handler').handle(db,message,cloud);return {statusCode:200,body:'success'};}catch(_){return {statusCode:503,body:'retry'};}
  }
  let message;
  try{message=verify(event,{token:process.env.WX_SECURITY_TOKEN,aesKey:process.env.WX_SECURITY_AES_KEY,appId:require("./settings").appId});}
