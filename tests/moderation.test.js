@@ -149,6 +149,9 @@ const recipe = {
   );
   assert.notEqual(m.digest(changed), m.digest({ ...changed, note: "changed" }));
   console.log("✓ 审核绑定内容版本，修改文字或图片不能沿用旧审核");
+  await assert.rejects(m.assertSafePublic(cloud, "alice", {text:"推广网络赌博"}), /敏感词/);
+  assert.equal((await m.assess(cloud, db, "alice", {...recipe,id:"gambling-review-fixture",title:"网络赌博推广"})).status,"pending");
+  console.log("✓ 网络赌博推广词句阻止普通提交，食谱隔离待审");
   fail = true;
   result = await m.assess(cloud, db, "alice", { ...recipe, title: "服务故障" });
   assert.equal(result.status, "pending");
