@@ -57,7 +57,7 @@ const cloud = {
 };
 const ctx = {
   module: { exports: {} },
-  require: (p) => (p === "./media-review" ? {queue:async(_cloud,_db,_openid,file)=>{const key='zdyp_kitchens/photo_'+hash(file);const r=rows.get(key);rows.set(key,{...r,status:'approved',mediaV2Complete:true});return 'approved';}} : p === "./freeze-photos" ? require("../cloudfunctions/community/freeze-photos") : p === "./rejected-files" ? require("../cloudfunctions/community/rejected-files") : p === "crypto" ? crypto : p === "./sensitive-words.json" ? require("../cloudfunctions/community/sensitive-words.json") : [hash("admin")]),
+  require: (p) => (p === "./public-access" ? require("../cloudfunctions/community/public-access") : p === "./media-review" ? {queue:async(_cloud,_db,_openid,file)=>{const key='zdyp_kitchens/photo_'+hash(file);const r=rows.get(key);rows.set(key,{...r,status:'approved',mediaV2Complete:true});return 'approved';}} : p === "./freeze-photos" ? require("../cloudfunctions/community/freeze-photos") : p === "./rejected-files" ? require("../cloudfunctions/community/rejected-files") : p === "crypto" ? crypto : p === "./sensitive-words.json" ? require("../cloudfunctions/community/sensitive-words.json") : [hash("admin")]),
   Buffer,
 };
 vm.runInNewContext(

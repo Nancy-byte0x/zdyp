@@ -32,6 +32,7 @@
   </view>
   <view class="panel section">
     <block wx:if="{{account.complete}}">
+    <view class="personal-row" bindtap="shareBooks"><text>分享食谱本</text><text class="muted">固定版本，只读分享 ›</text></view>
     <view class="personal-row" bindtap="books"><text>导出食谱本</text><text class="muted">保存一份 PDF 备份 ›</text></view>
     <button class="personal-row" open-type="feedback"><text>意见反馈</text><text class="muted">反馈问题或建议 ›</text></button>
     <view class="personal-row" bindtap="drafts"><text>提交中的食谱</text><text class="muted">查看、修改或撤回 ›</text></view>

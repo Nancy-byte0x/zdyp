@@ -23,11 +23,11 @@ const collection = {
   },
 };
 const cloud={init(){},getWXContext:()=>({OPENID:'viewer'}),database:()=>({collection:()=>collection,command:{and:qs=>({$and:qs})}})};
-const box={exports:{},Buffer,console,require:n=>n==='wx-server-sdk'?cloud:n.startsWith('./')?require(path.join(root,n)):require(n)};
-vm.runInNewContext(fs.readFileSync(root+'/index.js','utf8'),box);
+const box={exports:{},Buffer,console,require:n=>n==='wx-server-sdk'?cloud:n.startsWith('./')?(n==='./public-access'?{visible:async()=>true}:require(path.join(root,n))):require(n)};
+vm.runInNewContext(fs.readFileSync(root+'/social.js','utf8'),box);
 (async()=>{
-  const result=await box.exports.main({action:'list',filters:{taste:'hot'},thumbnails:true});
-  assert(result.error.includes('个人版'));assert.equal(reads,0);
+  const result=await box.exports.handle(cloud,cloud.database(),'viewer',{action:'list',filters:{taste:'hot'},thumbnails:true});
+  assert.equal(result.recipes.length,1);assert.equal(reads,1);assert(!result.recipes[0].steps);assert(!result.recipes[0].stepImages);
   const local={ingredients:[{name:'西红柿',role:'main',quantity:1,unit:'个'},{name:'蒜',role:'extra',quantity:1,unit:'g'},{name:'盐',role:'seasoning',quantity:1,unit:'g'}]};
   assert(filters.matches(local,[],{mainIngredient:'番茄'}));
   assert(!filters.matches(local,[],{mainIngredient:'蒜'}));
@@ -44,6 +44,6 @@ vm.runInNewContext(fs.readFileSync(root+'/index.js','utf8'),box);
   assert.equal(updated(rows[0].recipe).missing,1);
   const old={ingredients:[{name:'小米辣',role:'extra',quantity:1,unit:'g'}],steps:[]};
   assert.equal(index(old).taste,'hot');
-  console.log('✓ 个人版关闭公开查询，1000 道私人食谱筛选、冰箱缓存失效及旧数据兼容通过');
+  console.log('✓ 企业版公开筛选轻量分页，1000 道私人食谱筛选、冰箱缓存失效及旧数据兼容通过');
   console.log('本机 1000 道分类与库存计算耗时 '+elapsed.toFixed(1)+'ms（不含网络和真机渲染）');
 })().catch(e=>{console.error(e);process.exitCode=1});

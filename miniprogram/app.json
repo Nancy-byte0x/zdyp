@@ -11,7 +11,10 @@
     "pages/review/review",
     "pages/foods/foods",
     "pages/books/books",
-    "pages/drafts/drafts"
+    "pages/drafts/drafts",
+    "pages/plaza/plaza",
+    "pages/book/book",
+    "pages/sharebooks/sharebooks"
   ],
   "window": {
     "navigationBarTitleText": "总算有谱",
@@ -36,6 +39,10 @@
       {
         "pagePath": "pages/recipes/recipes",
         "text": "食谱"
+      },
+      {
+        "pagePath": "pages/plaza/plaza",
+        "text": "广场"
       },
       {
         "pagePath": "pages/account/account",

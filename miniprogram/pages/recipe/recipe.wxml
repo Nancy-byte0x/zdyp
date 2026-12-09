@@ -1,18 +1,23 @@
 <view wx:if="{{recipe}}" class="page">
   <view wx:if="{{recipe.example}}" class="warning">示例食谱 · 编辑保存后成为你的食谱。示例食材不计入真实库存。</view>
-  <view wx:if="{{recipe.reviewStatus==='pending' && !shareReady}}" class="warning">内容待管理员审核。</view>
+  <view wx:if="{{recipe.reviewStatus==='pending' && !shareReady}}" class="warning">{{recipe.sharedId?'修改已提交，审核通过后自动展示在广场。':'内容待审核，审核通过后可分享到广场。'}}</view>
   <view class="recipe-hero">
     <image src="{{recipe.coverSrc}}" mode="{{recipe.hasCover?'aspectFill':'aspectFit'}}" data-file="{{recipe.coverFile}}" binderror="imageError" />
   </view>
   <view class="row between section">
     <view class="detail-heading">
       <view class="title">{{recipe.title}}</view>
+      <view wx:if="{{!recipe.mine && !recipe.isOwner}}" class="collect-action {{collected?'is-collected':''}}" bindtap="collect" role="button" aria-label="收藏这道食谱">{{collected?'★ 已收藏':'☆ 收藏'}}</view>
       <view wx:if="{{otherAuthor}}" class="detail-author"><image class="author-avatar" src="{{displayAuthor.avatar}}" mode="aspectFill" /><text>{{recipe.originAuthor?(recipe.adapted?'改编自 · ':'原作：'):''}}{{displayAuthor.nickname}}</text></view>
     </view>
     <view wx:if="{{recipe.mine}}" class="link" bindtap="edit">编辑</view>
   </view>
   <view wx:if="{{mediaFailed || imageLoadFailed}}" class="note image-retry" bindtap="retryImages">部分图片加载失败，点击重试</view>
-  <view wx:if="{{recipe.originAuthor}}" class="note">此食谱为私人副本，保留原作者署名。</view>
+  <view wx:if="{{recipe.originAuthor}}" class="note">收藏及改编版本仅供自己使用，不可发布到广场。{{sourceStatus==='withdrawn'?'原作已下架，你的副本仍可使用。':sourceStatus==='restricted'?'原作暂不可公开访问。':''}}</view>
+  <view class="row between section">
+    <button wx:if="{{(recipe.publicId && !recipe.originAuthor) || shareReady || (recipe.originAuthor && sourceStatus==='available')}}" class="link" open-type="share">{{recipe.originAuthor?'分享原作链接 ↗':'分享给好友 ↗'}}</button>
+    <button class="link publish-link {{recipe.sharedId && !canRepublish?'is-published':''}}" wx:if="{{recipe.mine && !recipe.originAuthor}}" bindtap="publish" loading="{{publishing}}" disabled="{{publishing || (!!recipe.sharedId && !canRepublish)}}">{{publishing?'正在提交…':canRepublish?'重新审核并分享':recipe.sharedId?'已分享到广场':'分享到广场 ↗'}}</button>
+  </view>
   <view class="recipe-metrics">
     <view>
       <text class="metric-value">{{recipe.minutes}}</text>

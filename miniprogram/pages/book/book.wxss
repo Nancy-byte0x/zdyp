@@ -1,0 +1,39 @@
+.book-screen{padding:34rpx 24rpx calc(180rpx + env(safe-area-inset-bottom));color:#4a3628;background:#fbf3e9;min-height:100vh;box-sizing:border-box;}
+.book-profile{display:flex;align-items:center;gap:24rpx;margin:8rpx 12rpx 44rpx;}
+.book-profile>image{width:112rpx;height:112rpx;border-radius:50%;flex-shrink:0;background:#f2dfca;}
+.profile-name{font-size:42rpx;font-weight:600;}.profile-count{font-size:27rpx;color:#9b8570;margin-top:14rpx;}
+.book-shell{position:relative;perspective:1800rpx;background:#e8a87c;border:2rpx solid #ce9c6e;border-radius:24rpx 38rpx 32rpx 24rpx;padding:9rpx 14rpx 18rpx 12rpx;box-shadow:0 14rpx 26rpx #4a36281c;}
+.paper-stack{position:absolute;inset:10rpx 6rpx 7rpx 18rpx;border:1rpx solid #dcc2a2;border-radius:18rpx 30rpx 28rpx 16rpx;background:#f4e4cd;}.stack-two{transform:translateY(5rpx);}.stack-one{transform:translateY(1rpx);right:10rpx;}
+.book-paper{position:relative;min-height:900rpx;padding:62rpx 24rpx 12rpx 38rpx;border-radius:14rpx 30rpx 26rpx 12rpx;background:linear-gradient(90deg,#eddbc1 0,#fff8ee 4%,#fffdf9 22%,#fffaf2 94%,#edddc9 100%);transform-origin:left center;box-shadow:inset 2rpx 0 3rpx #9b857033;}
+.bookmark{position:absolute;right:30rpx;top:-8rpx;width:38rpx;height:70rpx;background:#c96f3b;clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%);}
+.stitch{position:absolute;left:-16rpx;width:32rpx;height:9rpx;border-radius:8rpx;background:#c48c50;box-shadow:0 3rpx 2rpx #4a362822;}
+.book-heading{font-family:serif;font-size:44rpx;text-align:center;font-weight:600;line-height:1.4;padding:0 12rpx;overflow-wrap:anywhere;}.book-subtitle{text-align:center;font-size:26rpx;color:#9b8570;margin:16rpx 0 26rpx;}
+.book-card{display:flex;align-items:center;gap:20rpx;position:relative;padding:24rpx 0;border-bottom:1rpx solid #e8a87c88;min-height:190rpx;}.food-photo{width:190rpx;height:190rpx;flex-shrink:0;border-radius:20rpx;background:#f2dfca;}.food-copy{flex:1;min-width:0;}.food-title{font-size:34rpx;font-family:serif;font-weight:600;line-height:1.4;}.book-tags{display:flex;flex-wrap:wrap;gap:8rpx;margin:10rpx 0;}.book-tags text{font-size:22rpx;border-radius:24rpx;padding:4rpx 12rpx;background:#fbe5d4;color:#914b27;}.book-tags text:nth-child(even){background:#f7dfaa;color:#725124;}.ingredient-summary{font-size:25rpx;line-height:1.6;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;}.food-meta{color:#9b8570;font-size:24rpx;line-height:1.7;margin-top:7rpx;}.card-chevron{font-size:42rpx;color:#9b8570;flex-shrink:0;}.original-author{display:flex;align-items:center;gap:8rpx;color:#9b8570;font-size:23rpx;line-height:1.5;margin-top:8rpx;}.original-author image{width:32rpx;height:32rpx;flex-shrink:0;border-radius:50%;}.original-author text{overflow-wrap:anywhere;}
+.page-controls{display:flex;justify-content:center;align-items:center;gap:30rpx;padding-top:14rpx;color:#9b8570;font-size:25rpx;}.page-controls button{width:70rpx!important;min-height:60rpx;line-height:60rpx;font-size:40rpx;padding:0;margin:0;background:transparent;color:#c96f3b;}.page-controls button::after{border:0;}.page-controls button[disabled]{color:#d8c7b6;}.swipe-hint{text-align:center;color:#9b8570;font-size:23rpx;margin:26rpx 0;}.page-loading{position:absolute;inset:0;background:#fffdf9bb;display:flex;align-items:center;justify-content:center;font-size:28rpx;border-radius:24rpx;}
+
+.book-bottom{position:fixed;bottom:0;left:0;right:0;padding:24rpx 36rpx calc(22rpx + env(safe-area-inset-bottom));background:#fbf3efee;z-index:20;}.book-bottom .btn{display:flex;align-items:center;justify-content:center;gap:20rpx;border-radius:64rpx;font-size:34rpx;background:linear-gradient(120deg,#d3874b,#c3642c);}.book-bottom image{width:42rpx;height:42rpx;filter:brightness(0) invert(1);}
+.book-error{padding:100rpx 24rpx;text-align:center;line-height:1.7;}
+.read-overlay{position:fixed;inset:0;z-index:1000;background:#4a362866;display:flex;align-items:flex-end;}.read-sheet{position:relative;width:100%;height:88vh;background:#fffdf9;border-radius:30rpx 30rpx 0 0;overflow:hidden;}.read-close{position:absolute;right:20rpx;top:16rpx;z-index:2;width:68rpx!important;height:68rpx;line-height:64rpx;padding:0;font-size:42rpx;border-radius:50%;background:#fffdf9e8;color:#4a3628;}.read-scroll{height:100%;}.detail-cover{width:100%;height:400rpx;background:#fbf3e9;}.detail-copy{padding:32rpx 32rpx calc(50rpx + env(safe-area-inset-bottom));}.ingredient-line{display:flex;justify-content:space-between;gap:20rpx;font-size:29rpx;padding:16rpx 0;border-bottom:1rpx solid #e8a87c44;}.read-step{display:flex;gap:18rpx;margin-top:28rpx;font-size:30rpx;line-height:1.8;}.step-number{width:40rpx;height:40rpx;border-radius:50%;background:#fbe5d4;color:#c96f3b;text-align:center;line-height:40rpx;flex-shrink:0;font-size:25rpx;}.step-copy{flex:1;min-width:0;}.step-copy image{width:100%;border-radius:16rpx;margin-top:18rpx;}
+
+.book-bottom .btn {width:100%!important;min-height:100rpx;}
+
+.book-profile>view {flex:1;min-width:0;}
+.book-profile .reader-share {width:auto!important;flex-shrink:0;font-size:25rpx;color:#c96f3b;padding:14rpx 0 14rpx 8rpx;align-self:flex-start;margin:8rpx 0 0;}
+
+.book-screen.owner-reading {padding-bottom:40rpx;}
+
+.book-shell{overflow:hidden;perspective:2000rpx;}
+.book-paper{backface-visibility:hidden;transform-style:preserve-3d;}
+.book-paper::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;opacity:0;background:linear-gradient(90deg,transparent 40%,#4a362822 80%,#4a36284d);}
+.page-leave-forward{animation:leafOut .24s cubic-bezier(.55,.06,.85,.6) both;}
+.page-enter-forward{animation:leafIn .3s cubic-bezier(.15,.65,.25,1) both;}
+.page-leave-back{animation:leafBackOut .24s cubic-bezier(.55,.06,.85,.6) both;}
+.page-enter-back{animation:leafBackIn .3s cubic-bezier(.15,.65,.25,1) both;}
+.page-leave-forward::after,.page-leave-back::after{animation:leafShade .24s ease-in both;}
+.page-enter-forward::after,.page-enter-back::after{animation:leafShade .3s ease-out reverse both;}
+@keyframes leafOut{from{transform:rotateY(0);opacity:1;}to{transform:rotateY(-65deg);opacity:.7;}}
+@keyframes leafIn{from{transform:rotateY(28deg);opacity:.65;}to{transform:rotateY(0);opacity:1;}}
+@keyframes leafBackOut{from{transform:rotateY(0);opacity:1;}to{transform:rotateY(30deg);opacity:.7;}}
+@keyframes leafBackIn{from{transform:rotateY(-55deg);opacity:.65;}to{transform:rotateY(0);opacity:1;}}
+@keyframes leafShade{from{opacity:0;}to{opacity:1;}}
+button.cover-retry{width:auto!important;margin:12rpx auto;font-size:25rpx;}

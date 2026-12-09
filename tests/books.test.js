@@ -1,11 +1,20 @@
-const assert=require('assert'),fs=require('fs'),vm=require('vm');
-const api=require('../cloudfunctions/community/books');
+const assert=require('assert'),crypto=require('crypto'),{create}=require('./helpers/security-db'),api=require('../cloudfunctions/community/books');
+const hash=x=>crypto.createHash('sha256').update(x).digest('hex'),db=create(),owner=hash('alice');
+const recipe={id:'r1',mine:true,title:'番茄鸡蛋',minutes:10,servings:1,calories:200,difficulty:'简单',tags:[],ingredients:[{name:'鸡蛋',quantity:2,unit:'个'}],steps:['炒熟'],stepImages:[{coverFile:''}],coverFile:'',art:'rice'};
+const cloud={openapi:{security:{msgSecCheck:async()=>({result:{suggest:'pass'}})}},getTempFileURL:async({fileList})=>({fileList:fileList.map(fileID=>({fileID,status:0,tempFileURL:'https://fixture.invalid/image'}))})};
+db.rows.set('zdyp_kitchens/'+owner,{profile:{nickname:'饭友',avatarFile:''},state:{recipes:[recipe]}});
 (async()=>{
- for(const action of ['bookCreate','bookProcess','bookGet','bookList','bookClose','bookDelete','bookFiles']){
-  const result=await api.handle(null,null,'alice',{action,id:'legacy'});assert(result.error.includes('个人版'));
- }
- const app=require('../miniprogram/app.json');assert(!app.pages.includes('pages/book/book'));assert(!app.pages.includes('pages/plaza/plaza'));
- let p;vm.runInNewContext(fs.readFileSync(require.resolve('../miniprogram/pages/home/home'),'utf8'),{Page:v=>p=v,require:()=>({})});
- const share=p.onShareAppMessage();assert.equal(share.path,'/pages/home/home');assert(!share.path.includes('?'));assert.equal(share.imageUrl,'/assets/kitchen.png');
- console.log('✓ 历史在线食谱本全部拒绝，移除公开路由，首页仅分享固定应用卡片');
+ const book=await api.handle(cloud,db,'alice',{action:'bookCreate',ids:['r1'],title:'周末家常',requestId:'request-0001'});
+ assert.equal(book.status,'checking');await assert.rejects(api.handle(cloud,db,'bob',{action:'bookGet',id:book.id}));
+ const ready=await api.handle(cloud,db,'alice',{action:'bookProcess',id:book.id,index:0});assert.equal(ready.status,'ready');
+ const view=await api.handle(cloud,db,'bob',{action:'bookGet',id:book.id,recipeIndex:0});assert.equal(view.isOwner,false);assert.equal(view.items[0].title,'番茄鸡蛋');
+ db.rows.get('zdyp_kitchens/'+owner).state.recipes[0].title='修改私人版本';assert.equal((await api.handle(cloud,db,'bob',{action:'bookGet',id:book.id})).items[0].title,'番茄鸡蛋');
+ await assert.rejects(api.handle(cloud,db,'bob',{action:'bookClose',id:book.id}),/自己/);
+ await api.handle(cloud,db,'alice',{action:'bookClose',id:book.id});await assert.rejects(api.handle(cloud,db,'bob',{action:'bookGet',id:book.id}));
+ await api.handle(cloud,db,'alice',{action:'bookDelete',id:book.id});assert.equal(db.rows.get('zdyp_kitchens/'+book.id).recordType,'deleted_book');assert(!db.rows.get('zdyp_kitchens/'+book.id).recipes);
+ await assert.rejects(api.handle(cloud,db,'alice',{action:'bookCreate',ids:['r1'],requestId:'request-0001'}));
+ const legacy='book_'+hash('legacy');db.rows.set('zdyp_kitchens/'+legacy,{recordType:'shared_book',ownerHash:owner,status:'ready',profile:{nickname:'饭友'},recipes:[recipe]});
+ await assert.rejects(api.handle(cloud,db,'bob',{action:'bookGet',id:legacy}),/审核|不存在/);
+ const app=require('../miniprogram/app.json');for(const route of ['pages/book/book','pages/sharebooks/sharebooks','pages/books/books','pages/plaza/plaza'])assert(app.pages.includes(route));
+ console.log('✓ 企业版食谱本固定快照、逐菜审核、未登录资料浏览、关闭删除权限、旧快照重新审核及PDF并存');
 })().catch(e=>{console.error(e);process.exitCode=1});

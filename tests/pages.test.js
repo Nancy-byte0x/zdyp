@@ -293,10 +293,10 @@ test("新食谱默认一份，调料只填名称即可保存且不影响热量",
   assert.equal(detail.data.seasoningNeeds[0].unit, "适量");
   assert(!detail.data.needs.some((i) => i.name === "盐"));
 });
-test("历史已发布原作编辑仅修改私人版本", async () => {
+test("原作编辑不由客户端直接发布，待服务端审核后同步公开版", async () => {
  const api=require("../miniprogram/utils/community"), previous=api.publish;let calls=0;
  try {store.saveRecipe({...store.recipe("r1"),sharedId:"old-publication",mine:true,example:false});api.publish=async()=>{calls++;throw Error("不应发布");};
- const ed=page("editor",{id:"r1"});ed.setData({title:"私人新菜名"});await ed.save();assert.equal(store.recipe("r1").title,"私人新菜名");assert.equal(calls,0);assert.equal(page("recipe",{id:"r1"}).publish,undefined);
+ const ed=page("editor",{id:"r1"});ed.setData({title:"私人新菜名"});await ed.save();assert.equal(store.recipe("r1").title,"私人新菜名");assert.equal(calls,0);assert.equal(typeof page("recipe",{id:"r1"}).publish,"function");
  }finally{api.publish=previous;}
 });
 test("主料去重计数，适量辅料按库存采购，有量调料只作备忘", () => {

@@ -10,4 +10,13 @@ async function authorized(db,openid,recipe){
  }
  return files;
 }
-module.exports={authorized};
+async function sourceAuthor(db,openid,recipe){
+ const id=recipe.originAuthor&&recipe.originAuthor.publicId;
+ if(!id)return null;
+ const proof=await require('./public-access').read(db.collection('zdyp_kitchens').doc('collect_'+hash(openid+'|'+id)));
+ if(!proof||proof.ownerHash!==hash(openid))throw Error('收藏来源无法验证');
+ const source=proof.originAuthor || ((await require('./public-access').read(db.collection('zdyp_public_recipes').doc(id)))||{}).author;
+ if(!source||!source.nickname)throw Error('原作者信息无法验证');
+ return {publicId:id,nickname:source.nickname,avatarFile:source.avatarFile||''};
+}
+module.exports={authorized,sourceAuthor};

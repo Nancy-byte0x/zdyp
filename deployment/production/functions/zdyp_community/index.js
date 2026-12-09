@@ -15,12 +15,13 @@ exports.main = async (event = {}) => {
       const owner=require('crypto').createHash('sha256').update(OPENID).digest('hex');
       let kitchen;try{kitchen=(await db.collection('zdyp_kitchens').doc(owner).get()).data;}catch(e){if(!/not exist|not found|不存在/i.test(e.message||''))throw e;}
       const previous=kitchen&&kitchen.state&&(kitchen.state.recipes||[]).find(r=>r.id===recipe.id);
-      recipe.originAuthor=previous&&previous.originAuthor||null;
+      recipe.originAuthor=previous&&previous.originAuthor||await require('./review-files').sourceAuthor(db,OPENID,recipe);
       recipe.adapted=!!recipe.originAuthor&&(!previous||moderation.digest(previous)!==moderation.digest(recipe)||previous.adapted);
       const result=await moderation.assess(cloud, db, OPENID, recipe,{authorizedFiles:await require('./review-files').authorized(db,OPENID,recipe)});
       return {...result,recipe,securityPolicy:'strict-v1'};
     }
-    return { error: "个人版不提供内容发布、交流或在线分享" };
+    if(["bookCreate","bookList","bookClose","bookDelete","bookProcess","bookGet"].includes(event.action))return {...await require('./books').handle(cloud,db,OPENID,event),securityPolicy:'strict-v1'};
+    return {...await require('./social').handle(cloud,db,OPENID,event),securityPolicy:'strict-v1'};
   } catch (e) {
     console.error("community", e);
     return { error: e.message || "内容校验暂时失败，请重试" };

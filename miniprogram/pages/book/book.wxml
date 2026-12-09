@@ -1,0 +1,52 @@
+<view class="book-screen {{book.isOwner?'owner-reading':''}}">
+  <view wx:if="{{loading && !book}}" class="empty">正在翻开食谱本…</view>
+  <view wx:elif="{{error}}" class="book-error"><view>{{error}}</view><button class="btn btn-outline section" bindtap="retry">重新加载</button></view>
+  <block wx:elif="{{book}}">
+    <view class="book-profile"><image src="{{book.avatar || '/assets/home.png'}}" mode="aspectFill"/><view><view class="profile-name">{{book.nickname}}</view><view class="profile-count">{{book.count}} 道家常，装进一本食谱</view></view><button wx:if="{{book.isOwner}}" class="reader-share" open-type="share" disabled="{{!shareImage}}" aria-label="分享给好友">分享给好友 ↗</button></view>
+    <view class="book-shell" bindtouchstart="touchStart" bindtouchend="touchEnd">
+      <view class="paper-stack stack-two"/><view class="paper-stack stack-one"/>
+      <view class="book-paper {{turning}}">
+        <view class="bookmark"/><view class="stitch" wx:for="{{[1,2,3,4,5]}}" wx:key="*this" style="top:{{item*17}}%"/>
+        <view class="book-heading">{{book.title}}</view>
+        <view class="book-subtitle">把喜欢的味道，分享给你</view>
+        <view wx:for="{{items}}" wx:key="index" class="book-card" data-index="{{item.index}}" bindtap="openRecipe">
+          <image class="food-photo" src="{{item.cover}}" mode="aspectFill" data-key="items[{{index}}].cover" binderror="imageError"/>
+          <view class="food-copy"><view class="food-title">{{item.title}}</view><view class="book-tags"><text wx:for="{{item.tags}}" wx:for-item="tag" wx:key="*this">{{tag}}</text></view>
+            <view class="ingredient-summary">{{item.ingredientText}}</view>
+            <view wx:if="{{item.originAuthor}}" class="original-author"><image src="{{item.originAuthor.avatar || '/assets/home.png'}}" mode="aspectFill"/><text>{{item.adapted?'改编 · 原作：':'原作：'}}{{item.originAuthor.nickname}}</text></view>
+            <view class="food-meta">{{item.minutes}} 分钟 · {{item.difficulty}}</view>
+          </view><text class="card-chevron">›</text>
+        </view>
+        <view class="page-controls"><button bindtap="previous" disabled="{{!page || loading || preparingPage || !!turning}}" aria-label="上一页">‹</button><text>{{page+1}} / {{book.pages}}</text><button bindtap="next" disabled="{{page+1>=book.pages || loading || preparingPage || !!turning}}" aria-label="下一页">›</button></view>
+      </view>
+      <view wx:if="{{loading}}" class="page-loading">正在翻页…</view>
+    </view>
+    <view wx:if="{{preparingPage}}" class="swipe-hint">正在准备下一页…</view>
+    <view wx:if="{{turnError}}" class="swipe-hint">{{turnError}}，请再试一次</view>
+    <button wx:if="{{book.isOwner && !shareImage}}" class="link cover-retry" bindtap="retryCover">准备分享封面</button>
+    <view class="swipe-hint">左右滑动翻页 · 点击菜品查看做法</view>
+  </block>
+  <view wx:if="{{(book && !book.isOwner) || error}}" class="book-bottom"><button class="btn" bindtap="home"><image src="/assets/menu.png"/>打开总算有谱</button></view>
+</view>
+<view wx:if="{{detail || detailLoading || detailError}}" class="read-overlay" bindtap="closeDetail" catchtouchmove="stop">
+  <view class="read-sheet" catchtap="stop">
+    <button class="read-close" bindtap="closeDetail" aria-label="关闭详情">×</button>
+    <scroll-view scroll-y="{{true}}" class="read-scroll">
+      <view wx:if="{{detailLoading}}" class="empty">正在翻开这道菜…</view>
+      <view wx:elif="{{detailError}}" class="empty">{{detailError}}</view>
+      <block wx:elif="{{detail}}">
+        <image class="detail-cover" src="{{detail.cover}}" mode="aspectFill" data-src="{{detail.cover}}" bindtap="preview"/>
+        <view class="detail-copy"><view class="title">{{detail.title}}</view>
+          <view wx:if="{{detail.originAuthor}}" class="original-author section"><image src="{{detail.originAuthor.avatar || '/assets/home.png'}}"/><text>{{detail.adapted?'改编 · 原作：':'原作：'}}{{detail.originAuthor.nickname}}</text></view>
+          <view class="food-meta section">{{detail.servings}} 人份 · {{detail.minutes}} 分钟 · {{detail.difficulty}}</view>
+          <view class="food-meta">{{detail.calories?'参考热量 '+detail.calories+' 千卡 / 份':'热量待补充'}}</view>
+          <view wx:for="{{detail.ingredientGroups}}" wx:key="id" wx:for-item="group" class="section"><view class="section-title">{{group.name}}</view><view wx:for="{{group.items}}" wx:key="name" class="ingredient-line"><text>{{item.name}}</text><text>{{item.quantity || ''}} {{item.unit}}</text></view></view>
+          <view class="section-title section">做法</view><view wx:for="{{detail.steps}}" wx:key="index" class="read-step"><text class="step-number">{{index+1}}</text><view class="step-copy"><text selectable="{{true}}">{{item.text}}</text><image wx:if="{{item.image}}" src="{{item.image}}" mode="widthFix" data-src="{{item.image}}" bindtap="preview"/></view></view>
+          <view wx:if="{{detail.note}}" class="note section">{{detail.note}}</view>
+        </view>
+      </block>
+    </scroll-view>
+  </view>
+</view>
+
+<canvas canvas-id="bookShareCanvas" style="position:fixed;left:-600px;top:0;width:500px;height:400px;pointer-events:none;"/>

@@ -77,7 +77,7 @@ function load(name) {
                 assess: async () => ({ status: "approved", id: "review" }),
                 digest: (r) => JSON.stringify(r),
               }
-            : [],
+            : ["./social","./books"].includes(p) ? require("../cloudfunctions/"+name+"/"+p.slice(2)) : [],
     exports: {},
     Buffer,
     console,
@@ -168,9 +168,9 @@ const empty = () => ({
   assert.ok((await community({ action: "checkRecipe", recipe: { ...recipe, coverFile: "https://invalid/photo.jpg" } })).error);
   console.log("✓ 默认插画可审核，未上传和非法封面仍被拒绝");
   const before=JSON.stringify([...records]);
-  for(const action of ["publish","list","get","collect","commentAdd","comments","sourceStatus","bookCreate","bookGet","bookProcess","bookDelete","bookList","bookClose"]){
-   const result=await community({action,recipe,id:"legacy",owner:"alice"});assert(result.error&&result.error.includes("个人版"),action);
+  for(const action of ["get","collect","comments"]){
+   const result=await community({action,recipeId:"legacy",id:"legacy",owner:"alice"});assert(result.error,action);
   }
   assert.equal(JSON.stringify([...records]),before);
-  console.log("✓ 个人版拒绝旧客户端全部公开/评论/食谱本路径，保留历史记录");
+  console.log("✓ 企业版仍拒绝未审核旧公开记录且不改写私人数据");
 })().catch(e=>{console.error(e);process.exitCode=1;});

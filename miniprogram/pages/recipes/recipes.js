@@ -110,7 +110,7 @@ Page(personalPage({
     this.turnTimer = setTimeout(() => ui.go("recipe", "?id=" + id), 260);
   },
   shareBook() {
-    ui.requireProfile(this, () => ui.go("books"));
+    ui.requireProfile(this, () => ui.go("sharebooks"));
   },
   add() {
     ui.go("editor");

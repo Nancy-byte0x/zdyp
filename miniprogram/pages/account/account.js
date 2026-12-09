@@ -16,7 +16,7 @@ Page(personalPage({
     if (!auth.complete()) ui.requireProfile(this, () => this.refresh());
   },
   onShow() {
-    ui.selectTab(this, 3);
+    ui.selectTab(this, 4);
     if (!auth.complete() && this.selectComponent && this.selectComponent("#profileGate")) ui.requireProfile(this, () => this.refresh());
     if (this.unwatch) this.unwatch();
     this.refresh();
@@ -129,6 +129,7 @@ Page(personalPage({
       this.setData({ saving: false });
     }
   },
+  shareBooks(){ui.go('sharebooks');},
   drafts(){ui.go('drafts');},
   logout() {
     ui.confirm(

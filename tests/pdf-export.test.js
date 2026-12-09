@@ -38,6 +38,6 @@ const recipe={title:'中文食谱',minutes:10,difficulty:'简单',servings:2,cal
  batches=[];await api.signedFiles(Array.from({length:51},(_,i)=>({coverFile:'cloud://env/'+i})));assert.deepEqual(batches.map(b=>b.length),[50,1]);
  cloud.getTempFileURL=async()=>({fileList:[]});await assert.rejects(api.signedFiles([recipe]),/图片暂时无法读取/);
  sync.call=async()=>{throw Error('不支持的操作');};await assert.rejects(api.signedFiles([recipe]),/云端图片服务尚未更新/);
- const app=require('../miniprogram/app.json');for(const route of app.pages.filter(p=>p!=='pages/home/home')){const source=fs.readFileSync('miniprogram/'+route+'.js','utf8');assert(source.includes('personalPage'),route);assert(!source.includes('onShareAppMessage'),route);}
+ const app=require('../miniprogram/app.json');for(const route of app.pages.filter(p=>!['pages/home/home','pages/recipe/recipe','pages/plaza/plaza','pages/book/book','pages/sharebooks/sharebooks'].includes(p))){const source=fs.readFileSync('miniprogram/'+route+'.js','utf8');assert(source.includes('personalPage'),route);assert(!source.includes('onShareAppMessage'),route);}
  console.log('✓ PDF 中文分栏/长文分页/署名/步骤图片、50张批量签名、失败清理与取消、私人页禁分享通过');
 })().catch(e=>{console.error(e);process.exitCode=1});

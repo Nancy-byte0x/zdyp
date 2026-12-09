@@ -21,7 +21,7 @@
       <view wx:for="{{[1,2,3,4,5,6,7,8]}}" wx:key="*this" class="binding-ring" />
     </view>
     <view class="book-paper">
-      <view class="notebook-heading"><view class="subtitle"><text class="notebook-count">{{count}}</text> 道拿手菜，慢慢攒成一本。</view><button class="notebook-share" bindtap="shareBook">导出食谱本 ↗</button></view>
+      <view class="notebook-heading"><view class="subtitle"><text class="notebook-count">{{count}}</text> 道拿手菜，慢慢攒成一本。</view><button class="notebook-share" bindtap="shareBook">分享食谱本 ↗</button></view>
       <view wx:for="{{items}}" wx:key="id" class="journal-entry {{index===items.length-1?'journal-entry-last':''}} {{turningId===item.id?'page-turn':''}}" data-id="{{item.id}}" bindtap="detail">
         <view class="recipe-photo">
           <image src="{{item.coverSrc}}" mode="{{item.hasCover?'aspectFill':'aspectFit'}}" />

@@ -211,6 +211,7 @@ async function admin(cloud, db, openid, event) {
           const {_id,...data}=p;photoUpdates.push({ref:pRef,data:{...data,status:'approved',mediaV2Complete:true,manuallyReviewed:true}});
         }
       }
+      const publications=await require('./public-access').reconcile(tx,old,event.id,event.status);
       for(const update of photoUpdates)await update.ref.set({data:update.data});
       const { _id, ...rest } = old;
       await ref.set({
@@ -221,6 +222,7 @@ async function admin(cloud, db, openid, event) {
           reviewedAt: Date.now(),
         },
       });
+      for(const publication of publications)await publication.ref.update({data:publication.data});
       return { status: event.status };
     });
   }

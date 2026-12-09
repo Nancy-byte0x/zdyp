@@ -81,5 +81,5 @@ ctx.removeStep({ currentTarget: { dataset: { key: rows[1].key } } });
 assert.equal(ctx.data.stepRows.length, 1);
 assert.equal(ctx.data.activeStep, ctx.data.stepRows[0].key);
 console.log("✓ 缩略图预览保持原图，删除最后一步保留可编辑空步骤");
-assert(!require('../miniprogram/app.json').pages.includes('pages/plaza/plaza'));
-console.log('✓ 个人版不注册广场页面');
+assert(require('../miniprogram/app.json').pages.includes('pages/plaza/plaza'));
+console.log('✓ 企业版注册广场页面');

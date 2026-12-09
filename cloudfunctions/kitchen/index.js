@@ -241,7 +241,9 @@ exports.main = async (event) => {
         const old=oldKitchen&&oldKitchen.state&&oldKitchen.state.recipes.find(x=>x.id===r.id);
         const moderation=require('./moderation');
         if(old&&moderation.digest(old)===moderation.digest(r)){if(!['pending','rejected'].includes(old.reviewStatus))active.push({...r,reviewStatus:old.reviewStatus,reviewId:old.reviewId});continue;}
-        const validated=require('./recipe-input').validate(r);r={...validated,mine:true,example:false,originAuthor:old&&old.originAuthor||null,adapted:!!(old&&old.originAuthor),author:old&&old.originAuthor?old.originAuthor.nickname:'我的家常',...(old&&old.sharedId?{sharedId:old.sharedId}:{})};
+        const validated=require('./recipe-input').validate(r);
+        const originAuthor=old&&old.originAuthor||await require('./review-files').sourceAuthor(db,OPENID,r);
+        r={...validated,mine:true,example:false,originAuthor,adapted:!!originAuthor&&(!!old||!!r.adapted),author:originAuthor?originAuthor.nickname:'我的家常',...(old&&old.sharedId?{sharedId:old.sharedId}:{})};
         const result=await moderation.assess(cloud,db,OPENID,r,{authorizedFiles:await require('./review-files').authorized(db,OPENID,r)});
         if(result.status==='approved')active.push(require('./recipe-classification').decorate({...r,reviewStatus:'approved',reviewId:result.id}));
         else if(old&&!['pending','rejected'].includes(old.reviewStatus))active.push(old);
@@ -280,6 +282,18 @@ exports.main = async (event) => {
             const { _id, ...rest } = published;
             await publicRef.set({ data: { ...rest, status: "withdrawn", withdrawnFrom: published.status, updatedAt: db.serverDate() } });
           }
+        }
+        for(const recipe of state.recipes){
+          if(recipe.originAuthor||recipe.publicId||recipe.adapted)continue;
+          const publicId=crypto.createHash('sha256').update(OPENID+'|'+recipe.id).digest('hex');
+          const publicRef=transaction.collection('zdyp_public_recipes').doc(publicId);
+          const published=await require('./public-access').read(publicRef);
+          if(!published||published.owner!==OPENID||published.status==='withdrawn'||published.securityPolicy!=='strict-v1')continue;
+          if(recipe.reviewStatus!=='approved'||!recipe.reviewId)continue;
+          const contentHash=require('./moderation').digest(recipe);
+          if(contentHash===published.contentHash)continue;
+          const {_id,...rest}=published;
+          await publicRef.set({data:{...rest,recipe,contentHash,sourceDigest:contentHash,reviewId:recipe.reviewId,status:'approved',updatedAt:db.serverDate()}});
         }
         await ref.set({
           data: {
@@ -417,8 +431,13 @@ exports.main = async (event) => {
       }
       return {recipes,securityPolicy:'strict-v1'};
     }
-    if(event.action==="publicCovers")return {error:"个人版不提供公开图片访问"};
-    if(event.action==="privateFiles")return await require('./private-files').resolve(cloud,db,OPENID,event.fileIds);
+    if(event.action==="publicCovers")return await require("./public-files").resolve(cloud,db,event.fileIds);
+    if(event.action==="privateFiles"){
+      const own=await require('./private-files').resolve(cloud,db,OPENID,event.fileIds);
+      const remaining=event.fileIds.filter(id=>!own.files.some(f=>f.fileID===id));
+      const shared=await require('./public-files').resolve(cloud,db,remaining);
+      return {files:[...own.files,...shared.files]};
+    }
     return { error: "不支持的操作" };
   } catch (e) {
     console.error("kitchen", e);
